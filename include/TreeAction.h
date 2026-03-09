@@ -1,0 +1,100 @@
+#ifndef TREEACTION_H
+#define TREEACTION_H
+
+// C++ includes
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+#include <sstream>
+#include <iomanip>
+#include <cstdlib>
+#include <tcl.h>
+
+// ROOT includes
+#include "TFile.h"
+#include "TTree.h"
+#include "TNamed.h"
+#include "TSystem.h"
+
+// Unpacker includes
+#include "IOCommand.h"
+#include "EventData.h"
+
+class TFile;
+class TTree;
+
+class TreeAction : public IOCommand{
+    public:
+        explicit TreeAction(UnpackerContext* context);
+        virtual ~TreeAction();
+
+        int Handle(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+
+        int beginRun(int runNumber, const std::string& evtFileName);
+        int processEvent(const EventData& event);
+        int endRun();
+
+    private:
+        struct BranchSpec{
+            std::string moduleName;
+            std::string branchName;
+            int channels;
+            double defaultValue;
+
+            BranchSpec() : channels(32), defaultValue(-1.0) {}
+        };
+
+        struct TreeSpec{
+            std::string objectName;
+            std::string treeName;
+            std::string title;
+            std::string descriptionTemplate;
+            std::string outDir;
+            std::set<int> runs;
+            std::vector<BranchSpec> branches;
+
+            TreeSpec() :
+                treeName("Physics"),
+                title("Physics tree"),
+                descriptionTemplate(""),
+                outDir(".") {}
+        };
+
+        struct ObjectCmdData{
+            TreeAction* self;
+            std::string name;
+        };
+
+        TreeSpec m_spec;
+
+        TFile* m_file;
+        TTree* m_tree;
+        int m_activeRun;
+        std::string m_activeEvtFile;
+
+        std::map<std::string, std::vector<double> > m_buffers;
+        std::map<std::string, ObjectCmdData*> m_cmdData;
+
+        int setError(Tcl_Interp* interp, const char* message);
+        int createTree(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+        int objectCommand(Tcl_Interp* interp, const std::string& name, int objc, Tcl_Obj* const objv[]);
+
+        int handleConfig(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+        int handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+        int handleAdd(Tcl_Interp* interp, Tcl_Obj* listObj);
+        int handleRemove(Tcl_Interp* interp, Tcl_Obj* listObj);
+        int handleClear();
+
+        int parseRunList(Tcl_Interp* interp, Tcl_Obj* obj, std::set<int>& runs, bool addMode);
+        int ensureOutputDirectory(const std::string& path);
+        std::string buildOutputFileName(int runNumber) const;
+        std::string resolveDescription(int runNumber) const;
+        void resetBuffers();
+        void buildBranches();
+
+        static int ObjectCmd(ClientData clientData, Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+        static void DeleteObjectCmd(ClientData clientData);
+};
+
+#endif

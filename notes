@@ -1,0 +1,21 @@
+We seem to have a working registry that lets us: 
+
+- Write a tcl script
+- Control actions through class methods
+
+This is cool. It means our config.tcl unpacker is coming to life. 
+
+Next step: 
+
+	- Use old LANA evt files to create a channels.cxx lookalike 
+		- Use the new registry method
+		- Put all the ringbuffer parsing into classes specific to the modules OR 
+		- To a class which decodes which events are which. 
+
+Remember: the goal is to:
+	- Write a plugin for a module
+	- Configure a tcl script
+	- Move on with your life
+
+That's it. 
+Consider writing an output clause that let's you display data without writing to disk! That's useful!
