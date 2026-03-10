@@ -189,7 +189,6 @@ int Unpacker::processAll(){
 			}
 			
 			if (block.item.type == 1){
-				std::cout << "Found begin-run item\n";
 				continue;
 			}
 			
@@ -200,15 +199,6 @@ int Unpacker::processAll(){
 			m_context.currentEvent.clear();
 			m_context.currentEvent.setRunNumber(runNumber);
 
-				  //std::cout << "type=" << block.item.type
-			          //<< " payloadWords=" << block.payloadWords
-			          //<< " first words: "
-			          //<< std::hex
-			          //<< block.payload[0] << " "
-			          //<< block.payload[1] << " "
-			          //<< block.payload[2] << " "
-			          //<< block.payload[3] << std::dec << '\n';
-			
 			if (parser.parse(block.payload, block.payloadWords, m_context, m_context.currentEvent)){
 				m_context.physicsEvent++;
 				eventIndex++;
@@ -241,12 +231,16 @@ int Unpacker::processAll(){
 					if (frac > 0.0){
 						eta = elapsed * (1.0 - frac) / frac;
 					}
-					
-					std::cout << "Run " << runNumber << ": " << std::fixed << std::setprecision(1) 
-						<< (100.0 * frac) << "%, "
-						<< eventIndex << " physics events, " 
-						<< "\033[1;31m" << failedEvents << " failed parser attempts\033[0m, "
-						<< "ETA " << eta << " s\r" << std::flush;
+
+					std::cout << std::fixed
+					<< " Run " << std::setw(4) << runNumber << ":  "
+					<< std::setw(5) << std::setprecision(1) << (100.0 * frac) << "%   "
+					<< std::scientific << std::setprecision(2) << (double)eventIndex
+					<< " physics events   "
+					<< std::fixed << "\033[1;31m" << std::setw(4) << failedEvents
+					<< " failed parser attempts\033[0m   "
+					<< "\033[1;33mETA " << std::setw(6) << std::setprecision(1) << eta << " s\033[0m"
+					<< "     \r" << std::flush;
 					
 					lastPrint = now;
 				}
@@ -264,11 +258,17 @@ int Unpacker::processAll(){
 			tree->endRun();
 		}
 		reader.close();
-		std::cout << "Run " << runNumber << ": " << std::fixed << std::setprecision(1) 
-			<< "100.0%, "
-			<< eventIndex << " physics events, " 
-			<< "\033[1;31m" << failedEvents << " failed parser attempts\033[0m, "
-			<< "\033[1;32mComplete!\t\033[0m\n";
+
+		std::cout << "\r" << std::string(120, ' ') << "\r" << std::flush;
+		std::cout << std::fixed
+		<< " Run " << std::setw(4) << runNumber << ":  "
+		<< std::setw(5) << "100.0%   "
+		<< std::scientific << std::setprecision(2) << (double)eventIndex
+		<< " physics events   "
+		<< std::fixed << "\033[1;31m" << std::setw(6) << failedEvents
+		<< " failed parser attempts\033[0m   "
+		<< "\033[1;32mComplete!\033[0m\n" << std::flush;
+
 	}
 	if (display){
 		display->endSession();

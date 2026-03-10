@@ -3,6 +3,8 @@
 
 // C++ includes
 #include <iostream>
+#include <map>
+#include <string>
 
 // Unpacker includes
 #include "UnpackerContext.h"

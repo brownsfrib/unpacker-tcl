@@ -8,7 +8,7 @@
 unpacker create lana
 
 lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData"
-lana input add runs {15}
+lana input add runs {15 16 17}
 
 lana stack module cQDC ADCV792 
 lana stack module iQDC ADCV792 
@@ -24,7 +24,7 @@ Co60Scan branch cQDC -channels 32 -default -1e6
 Co60Scan branch iQDC -channels 32 -default -1e6
 Co60Scan branch TDC  -channels 32 -default -1e6
 
-Co60Scan add {15}
+Co60Scan add {15 16 17}
 
 # Adding detector mapping to channels
 for {set ch 0} {$ch < 32} {incr ch} {
