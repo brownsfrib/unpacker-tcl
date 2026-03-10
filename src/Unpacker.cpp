@@ -12,6 +12,7 @@
 #include "../modules/include/TDC1190.h"
 
 // Debugging method
+/*
 static void printEvent(const EventData& event, const std::vector<std::string>& moduleNames){
 	std::cout << "Run " << event.getRunNumber() << "\tEvent " << event.getEventIndex() << '\n';
 	for (size_t i=0; i < moduleNames.size(); i++){
@@ -28,6 +29,7 @@ static void printEvent(const EventData& event, const std::vector<std::string>& m
 		//}
 	}
 }
+*/
 
 Unpacker::Unpacker() : m_name(""){
 
@@ -176,67 +178,53 @@ int Unpacker::processAll(){
                 }
 		
 		std::vector<unsigned short> buffer;
-		int type = -1;
-		int eventIndex = 0;
-		
-		while (reader.nextEvent(buffer, type)){
 
-			if (buffer.empty()){
+		EventBlock block;
+		int failedEvents = 0;
+		int eventIndex = 0;
+
+		while (reader.nextEvent(block)){
+			if ((!block.payload) || (block.payloadWords <= 0)){
 				continue;
 			}
 			
-			unsigned short* point = buffer.data();
-			unsigned short* end   = point + buffer.size();
-			
-			if (point + 1 >= end){
-				std::cout << "Skipping short item\n";
-				continue;
-			}
-			
-			int bodyHeaderSize  = *point++;
-			int bodyHeaderSize2 = *point++;
-			(void)bodyHeaderSize2;
-			
-			if (bodyHeaderSize == 20){
-				if (point + 8 > end){
-					std::cout << "Bad body header\n";
-					continue;
-				}
-				point += 4; // timestamp
-				point += 2; // sourceID
-				point += 2; // barrierType
-			}
-			
-			if (type == 1){
+			if (block.item.type == 1){
 				std::cout << "Found begin-run item\n";
 				continue;
 			}
 			
-			if (type != 30){
+			if (block.item.type != 30){
 				continue;
 			}
 			
 			m_context.currentEvent.clear();
 			m_context.currentEvent.setRunNumber(runNumber);
+
+				  //std::cout << "type=" << block.item.type
+			          //<< " payloadWords=" << block.payloadWords
+			          //<< " first words: "
+			          //<< std::hex
+			          //<< block.payload[0] << " "
+			          //<< block.payload[1] << " "
+			          //<< block.payload[2] << " "
+			          //<< block.payload[3] << std::dec << '\n';
 			
-			if (parser.parse(point, static_cast<int>(end - point), m_context, m_context.currentEvent)){
+			if (parser.parse(block.payload, block.payloadWords, m_context, m_context.currentEvent)){
 				m_context.physicsEvent++;
 				eventIndex++;
-
+				
 				if (display){
 					display->processEvent(m_context.currentEvent);
 				}
 				if (tree){
-                                        tree->processEvent(m_context.currentEvent);
-                                }
-				//printEvent(m_context.currentEvent, m_context.className);
+					tree->processEvent(m_context.currentEvent);
+				}
 			}
 			else{
-				std::cout << "Parser failed on run " << runNumber << " event " << eventIndex << '\n';
+				failedEvents++;
 			}
-
-
-			if ((eventIndex % 5000) == 0 && eventIndex > 0){
+			
+			if (((eventIndex % 5000) == 0) && (eventIndex > 0)){
 				std::time_t now = std::time(0);
 				
 				if ((now - lastPrint) >= 2){
@@ -254,20 +242,21 @@ int Unpacker::processAll(){
 						eta = elapsed * (1.0 - frac) / frac;
 					}
 					
-					std::cout << "Run " << runNumber << ": " << std::fixed << std::setprecision(1)
-					<< (100.0 * frac) << "%, "
-					<< eventIndex << " physics events, "
-					<< "ETA " << eta << " s\r" << std::flush;
+					std::cout << "Run " << runNumber << ": " << std::fixed << std::setprecision(1) 
+						<< (100.0 * frac) << "%, "
+						<< eventIndex << " physics events, " 
+						<< "\033[1;31m" << failedEvents << " failed parser attempts\033[0m, "
+						<< "ETA " << eta << " s\r" << std::flush;
 					
 					lastPrint = now;
 				}
 			}
-
-			if ((eventIndex % 50000) == 0){
+			
+			if ((display) && ((eventIndex % 5000) == 0) && (eventIndex > 0)){
 				display->updateDisplays();
 			}
-
 		}
+		
 		if (display){
 			display->updateDisplays();
 		}
@@ -275,6 +264,11 @@ int Unpacker::processAll(){
 			tree->endRun();
 		}
 		reader.close();
+		std::cout << "Run " << runNumber << ": " << std::fixed << std::setprecision(1) 
+			<< "100.0%, "
+			<< eventIndex << " physics events, " 
+			<< "\033[1;31m" << failedEvents << " failed parser attempts\033[0m, "
+			<< "\033[1;32mComplete!\t\033[0m\n";
 	}
 	if (display){
 		display->endSession();

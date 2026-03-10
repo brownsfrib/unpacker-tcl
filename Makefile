@@ -8,7 +8,7 @@ ROOTLIBS   := $(shell root-config --libs)
 TCLINCLUDES := -I/usr/include/tcl8.6
 TCLLIBS := -L/usr/lib/x86_64-linux-gnu -ltk8.6 -lX11 -lXss -lXext -lXft -lfontconfig -lfreetype -lfontconfig -lpthread -ldl -lz -lpthread -lm -L/usr/lib/x86_64-linux-gnu -ltcl8.6 -ldl -lz -lpthread -lm -lm -ldl
 
-CXXFLAGS := -g -O0 -Wall $(ROOTCFLAGS)
+CXXFLAGS := -g -O2 -Wall $(ROOTCFLAGS)
 CPPFLAGS := -I./include -I./modules/include $(TCLINCLUDES)
 LDFLAGS  := $(ROOTLIBS) $(TCLLIBS)
 

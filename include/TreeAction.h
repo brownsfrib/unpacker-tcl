@@ -24,6 +24,7 @@
 class TFile;
 class TTree;
 
+
 class TreeAction : public IOCommand{
     public:
         explicit TreeAction(UnpackerContext* context);
@@ -44,6 +45,16 @@ class TreeAction : public IOCommand{
 
             BranchSpec() : channels(32), defaultValue(-1.0) {}
         };
+
+	// For mapping channels to a detector number
+	struct MapSpec{
+		std::string mapName; // cQDC, for example
+		int detector;
+		std::string _module;
+		int channel;
+
+		MapSpec() : detector(-1), channel(-1) {}
+	};
 
         struct TreeSpec{
             std::string objectName;
@@ -75,6 +86,7 @@ class TreeAction : public IOCommand{
 
         std::map<std::string, std::vector<double> > m_buffers;
         std::map<std::string, ObjectCmdData*> m_cmdData;
+	std::vector<MapSpec> m_maps;
 
         int setError(Tcl_Interp* interp, const char* message);
         int createTree(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
@@ -82,12 +94,15 @@ class TreeAction : public IOCommand{
 
         int handleConfig(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
         int handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+	int handleMap(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
         int handleAdd(Tcl_Interp* interp, Tcl_Obj* listObj);
         int handleRemove(Tcl_Interp* interp, Tcl_Obj* listObj);
         int handleClear();
 
         int parseRunList(Tcl_Interp* interp, Tcl_Obj* obj, std::set<int>& runs, bool addMode);
         int ensureOutputDirectory(const std::string& path);
+	int writeMappings();
+
         std::string buildOutputFileName(int runNumber) const;
         std::string resolveDescription(int runNumber) const;
         void resetBuffers();

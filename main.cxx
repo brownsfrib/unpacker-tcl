@@ -21,7 +21,7 @@ int main(int argc, char* argv[]){
 		configFile = argv[1];
 	}
 	
-	TApplication app("unpacker", &argc, argv);
+	//TApplication app("unpacker", &argc, argv);
 
 	Tcl_Interp* interp = Tcl_CreateInterp();
 	if (Tcl_Init(interp) != TCL_OK){
@@ -54,12 +54,11 @@ int main(int argc, char* argv[]){
 		Tcl_DeleteInterp(interp);
 		return 1;
 	}
-	
-	std::cout << "Loaded Tcl file successfully!\n";
+	std::cout << "\n";
 	
 	Tcl_DeleteInterp(interp);
 	
-	app.Run();
+	//app.Run();
 
 	return 0;
 }

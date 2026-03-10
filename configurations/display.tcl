@@ -6,7 +6,7 @@
 unpacker create lana
 
 lana input stagearea "/projects/hira/sam/unpacker-2-6-26/dataTest/rawData"
-lana input add runs {15}
+lana input add runs {16}
 
 lana stack config \
 	classOrder {ADCV792 ADCV792 TDC1190}
@@ -31,7 +31,7 @@ tdcAll config \
     -source {module TDC value} \
     -bins 4096 \
     -range {-4096 4096}
-tdcAll add {15}
+tdcAll add {16}
 tdcAll draw
 
 #lana scaler add eventIndex "eventIndex"

@@ -4,8 +4,7 @@
 // C++ includes
 #include <iostream>
 #include <iomanip>
-
-// ROOT includes
+#include <string>
 
 // Unpacker includes
 #include "EventData.h"
@@ -14,9 +13,11 @@ class Module{
 	public:
 		virtual ~Module(){}
 
-		// defined by your modules, think of this as a place holder?
-		virtual bool readPhysicsEvent(unsigned short*& point) = 0;
+		// defined by your modules, think of this as a place holder
+		virtual bool decode(unsigned short*& point,
+				    unsigned short* end,
+				    EventData& event, 
+				    const std::string& moduleName) = 0;
 
-		// consdier adding a type() method later?
 };
 #endif

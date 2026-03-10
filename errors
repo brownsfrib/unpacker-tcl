@@ -1,0 +1,13 @@
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c main.cxx -o obj/main.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/EventData.cpp -o obj/EventData.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/EventReader.cpp -o obj/EventReader.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/EventParser.cpp -o obj/EventParser.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/InputAction.cpp -o obj/InputAction.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/OutputAction.cpp -o obj/OutputAction.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/StackAction.cpp -o obj/StackAction.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/TreeAction.cpp -o obj/TreeAction.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/DisplayAction.cpp -o obj/DisplayAction.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c src/Unpacker.cpp -o obj/Unpacker.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c modules/src/ADCV792.cpp -o obj/ADCV792.o
+g++ -g -O2 -Wall -pthread -std=c++14 -m64 -I/usr/opt/root/6.26.04/include -I./include -I./modules/include -I/usr/include/tcl8.6 -c modules/src/TDC1190.cpp -o obj/TDC1190.o
+g++ obj/main.o obj/EventData.o obj/EventReader.o obj/EventParser.o obj/InputAction.o obj/OutputAction.o obj/StackAction.o obj/TreeAction.o obj/DisplayAction.o obj/Unpacker.o obj/ADCV792.o obj/TDC1190.o -o ./bin/unpacker -L/usr/opt/root/6.26.04/lib -lCore -lImt -lRIO -lNet -lHist -lGraf -lGraf3d -lGpad -lROOTVecOps -lTree -lTreePlayer -lRint -lPostscript -lMatrix -lPhysics -lMathCore -lThread -lMultiProc -lROOTDataFrame -Wl,-rpath,/usr/opt/root/6.26.04/lib -pthread -lm -ldl -rdynamic -L/usr/lib/x86_64-linux-gnu -ltk8.6 -lX11 -lXss -lXext -lXft -lfontconfig -lfreetype -lfontconfig -lpthread -ldl -lz -lpthread -lm -L/usr/lib/x86_64-linux-gnu -ltcl8.6 -ldl -lz -lpthread -lm -lm -ldl

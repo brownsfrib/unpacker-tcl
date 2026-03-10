@@ -1,33 +1,35 @@
 #ifndef ADCV792_H
 #define ADCV792_H
 
-// C/C++ includes
 #include <cstdlib>
 #include <iostream>
 #include <iomanip>
-
-// Unpacker includes
 #include "Module.h"
 
-/**
- * !\brief handles the readout from a CAEN ADC,QDC,TDC
- *
- * This class deals with the read out from a number of 
- * CAEN VME modules
- */
-
 class ADCV792 : public Module{
-	public:
-		unsigned short convertedChannels; // Number of converted channels
-		unsigned short crate; // Crate number
-		unsigned short geoAddr; // Geographi address of module
-		unsigned short channel[32];
-		unsigned short data[32];
-		unsigned short underflow[32];
-		unsigned short overflow[32];
+    public:
+        ADCV792();
+        virtual ~ADCV792(){}
 
+        unsigned short convertedChannels;
+        unsigned short crate;
+        unsigned short geoAddr;
+        unsigned short channel[32];
+        unsigned short data[32];
+        unsigned short underflow[32];
+        unsigned short overflow[32];
 
-		unsigned short* parseEvent(unsigned short*);
-		bool readPhysicsEvent(unsigned short*&);
+        unsigned short* parseEvent(unsigned short* point, unsigned short* end);
+        bool readPhysicsEvent(unsigned short*& point, unsigned short* end);
+        virtual bool decode(unsigned short*& point,
+                            unsigned short* end,
+                            EventData& event,
+                            const std::string& moduleName);
+
+    private:
+        void resetEventState();
+        bool looksLikeHeader(unsigned short* point, unsigned short* end) const;
+        int  peekSlot(unsigned short* point, unsigned short* end) const;
 };
+
 #endif

@@ -20,36 +20,43 @@ struct ModuleEntry{
 	std::string classType; // ADCV792, for example
 	std::string name; // cQDC (common QDC for LANA), for example
 	Module* _module;
+	std::map<std::string, std::string> params;
 
 	ModuleEntry() : _module(0){}
 };
 
-class UnpackerContext{
-	public:
-		EventData currentEvent;
+struct UnpackerContext{
+	EventData currentEvent;
 
-		std::string stageArea;
-		std::vector<std::string> runs;
+	std::string stageArea;
+	std::vector<std::string> runs;
 
-		std::vector<std::string> classOrder;
-		std::vector<std::string> className;
-		std::vector<ModuleEntry> moduleStack; // important!!!
+	std::vector<std::string> classOrder;
+	std::vector<std::string> className;
+	std::vector<ModuleEntry> moduleStack; // important!!!
 
-		std::map<std::string, TreeInfo> trees;
+	std::map<std::string, TreeInfo> trees;
 
-		std::vector<std::string> displayModules;
+	std::vector<std::string> displayModules;
 
-		std::string storageArea;
-		std::vector<std::string> descriptions;
+	std::string storageArea;
+	std::vector<std::string> descriptions;
 
-		int physicsEvent;
-		int runNumber;
+	int physicsEvent;
+	int runNumber;
 
-		UnpackerContext() : 
-			stageArea(""), 
-			storageArea(""),
-			physicsEvent(0), 
-			runNumber(-1){}
+	UnpackerContext() : 
+		stageArea(""), 
+		storageArea(""),
+		physicsEvent(0), 
+		runNumber(-1){}
+
+	~UnpackerContext(){
+		for (size_t i=0; i < moduleStack.size(); i++){
+			delete moduleStack[i]._module;
+			moduleStack[i]._module = 0;
+		}
+	}
 
 
 };
