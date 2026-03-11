@@ -136,6 +136,7 @@ bool ADCV792::readPhysicsEvent(unsigned short*& point, unsigned short* /*end*/){
         if ((exitCall0 != 0xffff) || (exitCall1 != 0xffff)){
                 return false;
         }
+        point += 2;
         return true;
 }
 
@@ -151,3 +152,4 @@ bool ADCV792::decode(unsigned short*& point, unsigned short* end, EventData& eve
     }
     return true;
 }
+

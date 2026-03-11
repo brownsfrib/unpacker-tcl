@@ -7,7 +7,7 @@
 
 unpacker create lana
 
-lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData"
+lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData/lana"
 lana input add runs {15 16 17}
 
 lana stack module cQDC ADCV792 
@@ -18,7 +18,7 @@ lana tree create Co60Scan
 Co60Scan config \
     -title "60Co scan data" \
     -description "scalerA=%scalerA% scalerB=%scalerB% run=%RUN%" \
-    -outdir "/projects/hira/sam/unpacker-26/dataTest/output"
+    -outdir "/projects/hira/sam/unpacker-26/dataTest/output/lana"
 
 Co60Scan branch cQDC -channels 32 -default -1e6 
 Co60Scan branch iQDC -channels 32 -default -1e6
