@@ -1,0 +1,5 @@
+function matrix(){
+        cd ~/fakesteak
+        ./bin/fakesteak
+        cd -
+}

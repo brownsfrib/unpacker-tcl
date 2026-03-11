@@ -1,0 +1,24 @@
+if [ -f ./shell/shell_functions ]; then
+	. ./shell/shell_functions
+fi
+if [ -f ./shell/shell_aliases ]; then
+	. ./shell/shell_aliases
+fi
+
+export HISTTIMEFORMAT='%F~%T $ '
+
+echo -e "Running container on \033[1;33m$SINGULARITY_NAME\033[0m"
+
+export basePath=$(pwd)
+export imgName="general-unpacker"
+PROMPT_COMMAND="ps1ID=$imgName"
+export PS1='\[\033[1;93m\]($ps1ID)\[\033[0m\] <\h:\W> '
+
+# Sourcing ROOT/GEANT4 environment
+source /usr/opt/root/6.26.04/bin/thisroot.sh
+export PATH=$PATH:$ROOTSYS/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$ROOTSYS/lib
+
+source /usr/opt/daq/12.1-017/daqsetup.bash
+
+
