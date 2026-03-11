@@ -1,6 +1,7 @@
 #include "../include/StackAction.h"
 #include "../modules/include/ADCV792.h"
 #include "../modules/include/TDC1190.h"
+#include "../modules/include/V2740.h"
 
 static Module* makeModule(const ModuleEntry& entry){
     if (entry.classType == "ADCV792"){
@@ -30,6 +31,22 @@ static Module* makeModule(const ModuleEntry& entry){
         }
 
         return new TDC1190(depth, referenceChannel, nchannels);
+    }
+
+    if (entry.classType == "V2740"){
+	    int nSamples = 64;
+	    int nsPerSample = 8;
+
+	    std::map<std::string, std::string>::const_iterator it;
+	    it = entry.params.find("recordsamples");
+	    if (it != entry.params.end()){
+		    nSamples = std::atoi(it->second.c_str());
+	    }
+	    it = entry.params.find("nsPerSample");
+	    if (it != entry.params.end()){
+		    nsPerSample = std::atoi(it->second.c_str());
+	    }
+	    return new V2740(nSamples, nsPerSample);
     }
 
     return 0;

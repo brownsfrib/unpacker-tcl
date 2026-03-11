@@ -1,6 +1,5 @@
 #include "../include/EventData.h"
 
-
 EventData::EventData() : m_runNumber(-1), m_eventIndex(-1){
 }
 
@@ -11,6 +10,7 @@ void EventData::clear(){
 	m_runNumber = -1;
 	m_eventIndex = -1;
 	m_data.clear();
+	m_waveforms.clear();
 }
 
 void EventData::setRunNumber(int run){
@@ -62,4 +62,34 @@ int EventData::getValue(const std::string& _module, int channel, int defaultValu
 
 const std::map<int, int>& EventData::getModuleData(const std::string& _module) const{
 	return m_data.find(_module)->second;
+}
+
+void EventData::setWaveform(const std::string& _module, int channel, const std::vector<int>& samples){
+	m_waveforms[_module][channel] = samples;
+}
+
+bool EventData::hasWaveformModule(const std::string& _module) const{
+	return m_waveforms.find(_module) != m_waveforms.end();
+}
+
+bool EventData::hasWaveform(const std::string& _module, int channel) const{
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
+	if (modIt == m_waveforms.end()) return false;
+	return modIt->second.find(channel) != modIt->second.end();
+}
+
+const std::vector<int>& EventData::getWaveform(const std::string& _module, int channel) const{
+	static const std::vector<int> empty;
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
+	if (modIt == m_waveforms.end()) return empty;
+	std::map<int, std::vector<int>>::const_iterator chIt = modIt->second.find(channel);
+	if (chIt == modIt->second.end()) return empty;
+	return chIt->second;
+}
+
+const std::map<int, std::vector<int>>& EventData::getWaveformData(const std::string& _module) const{
+	static const std::map<int, std::vector<int>> empty;
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
+	if (modIt == m_waveforms.end()) return empty;
+	return modIt->second;
 }

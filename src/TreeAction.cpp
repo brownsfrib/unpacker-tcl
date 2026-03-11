@@ -89,6 +89,9 @@ int TreeAction::objectCommand(Tcl_Interp* interp, const std::string& name, int o
 	if (subcmd == "branch"){
 		return handleModule(interp, objc, objv);
 	}
+	if (subcmd == "wavebranch"){
+		return handleWaveBranch(interp, objc, objv);
+	}
 	if (subcmd == "map"){
 		return handleMap(interp, objc, objv);
 	}
@@ -138,12 +141,12 @@ int TreeAction::handleConfig(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]
 
 int TreeAction::handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]){
 	if (objc < 3){
-		return setError(interp, "usage: treeName branch moduleName ?-channels N? ?-default X?");
+		return setError(interp, "usage: treeName branch moduleName ?-name branchName? ?-channels N? ?-default X?");
 	}
 	
 	BranchSpec spec;
 	spec.moduleName = Tcl_GetString(objv[2]);
-	spec.branchName = spec.moduleName;
+	spec.branchName = spec.moduleName;   // default: branch name == EventData key
 	spec.channels = 32;
 	spec.defaultValue = -1.0;
 	
@@ -164,6 +167,17 @@ int TreeAction::handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]
 				return TCL_ERROR;
 			}
 		}
+		else if (opt == "-name"){
+			// Override the ROOT branch name independently of the EventData lookup key
+			spec.branchName = Tcl_GetString(objv[i+1]);
+		}
+		else if (opt == "-channel"){
+			// For waveform modules: which physical channel to pull from.
+			// The EventData lookup key becomes moduleName + "_ch" + N.
+			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.sourceChannel) != TCL_OK){
+				return TCL_ERROR;
+			}
+		}
 		else{
 			return setError(interp, "branch: unknown option");
 		}
@@ -177,6 +191,50 @@ int TreeAction::handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]
 	}
 	
 	m_spec.branches.push_back(spec);
+	return TCL_OK;
+}
+
+int TreeAction::handleWaveBranch(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]){
+	if (objc < 3){
+		return setError(interp, "usage: treeName wavebranch moduleName -name branchName -nchannels N -nsamples M ?-default X?");
+	}
+
+	WaveBranchSpec spec;
+	spec.moduleName  = Tcl_GetString(objv[2]);
+	spec.branchName  = spec.moduleName;
+	spec.nChannels   = 2;
+	spec.nSamples    = 64;
+	spec.defaultValue = 0.0;
+
+	for (int i = 3; i < objc; i += 2){
+		if ((i + 1) >= objc){
+			return setError(interp, "wavebranch: missing value");
+		}
+		std::string opt = Tcl_GetString(objv[i]);
+		if (opt == "-name"){
+			spec.branchName = Tcl_GetString(objv[i+1]);
+		}
+		else if (opt == "-nchannels"){
+			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.nChannels) != TCL_OK) return TCL_ERROR;
+		}
+		else if (opt == "-nsamples"){
+			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.nSamples) != TCL_OK) return TCL_ERROR;
+		}
+		else if (opt == "-default"){
+			if (Tcl_GetDoubleFromObj(interp, objv[i+1], &spec.defaultValue) != TCL_OK) return TCL_ERROR;
+		}
+		else{
+			return setError(interp, "wavebranch: unknown option");
+		}
+	}
+
+	for (size_t i = 0; i < m_waveBranches.size(); i++){
+		if (m_waveBranches[i].branchName == spec.branchName){
+			m_waveBranches[i] = spec;
+			return TCL_OK;
+		}
+	}
+	m_waveBranches.push_back(spec);
 	return TCL_OK;
 }
 
@@ -231,6 +289,8 @@ int TreeAction::handleClear(){
 	m_spec.runs.clear();
 	m_spec.branches.clear();
 	m_buffers.clear();
+	m_waveBranches.clear();
+	m_waveBuffers.clear();
 	m_maps.clear();
 	return TCL_OK;
 }
@@ -306,6 +366,11 @@ void TreeAction::resetBuffers(){
 		std::vector<double>& buf = m_buffers[spec.branchName];
 		buf.assign(spec.channels, spec.defaultValue);
 	}
+	for (size_t i=0; i < m_waveBranches.size(); i++){
+		const WaveBranchSpec& wspec = m_waveBranches[i];
+		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
+		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
+	}
 }
 
 void TreeAction::buildBranches(){
@@ -324,6 +389,16 @@ void TreeAction::buildBranches(){
 		leaf << spec.branchName << "[" << spec.channels << "]/D";
 		
 		m_tree->Branch(spec.branchName.c_str(), &buf[0], leaf.str().c_str());
+	}
+	// Waveform branches: flat buffer [nChannels * nSamples], ROOT sees [nChannels][nSamples]
+	for (size_t i = 0; i < m_waveBranches.size(); i++){
+		const WaveBranchSpec& wspec = m_waveBranches[i];
+		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
+		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
+
+		std::ostringstream leaf;
+		leaf << wspec.branchName << "[" << wspec.nChannels << "][" << wspec.nSamples << "]/D";
+		m_tree->Branch(wspec.branchName.c_str(), &buf[0], leaf.str().c_str());
 	}
 }
 
@@ -403,12 +478,21 @@ int TreeAction::processEvent(const EventData& event){
 	
 	for (size_t i=0; i < m_spec.branches.size(); i++){
 		const BranchSpec& spec = m_spec.branches[i];
+
+		// If -channel N was given, look up moduleName + "_chN" instead of moduleName.
+		// This lets each waveform channel go into its own named branch.
+		std::string lookupKey = spec.moduleName;
+		if (spec.sourceChannel >= 0){
+			std::ostringstream oss;
+			oss << spec.moduleName << "_ch" << spec.sourceChannel;
+			lookupKey = oss.str();
+		}
 		
-		if (!event.hasModule(spec.moduleName)){
+		if (!event.hasModule(lookupKey)){
 			continue;
 		}
 		
-		const std::map<int, int>& data = event.getModuleData(spec.moduleName);
+		const std::map<int, int>& data = event.getModuleData(lookupKey);
 		std::vector<double>& buf = m_buffers[spec.branchName];
 		
 		for (std::map<int, int>::const_iterator it = data.begin(); it != data.end(); ++it){
@@ -423,6 +507,28 @@ int TreeAction::processEvent(const EventData& event){
 		}
 	}
 	
+	// Fill waveform branches
+	for (size_t i = 0; i < m_waveBranches.size(); i++){
+		const WaveBranchSpec& wspec = m_waveBranches[i];
+		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
+		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
+
+		if (!event.hasWaveformModule(wspec.moduleName)){
+			continue;
+		}
+
+		const std::map<int, std::vector<int>>& wdata = event.getWaveformData(wspec.moduleName);
+		for (std::map<int, std::vector<int>>::const_iterator it = wdata.begin(); it != wdata.end(); ++it){
+			int ch = it->first;
+			if (ch < 0 || ch >= wspec.nChannels) continue;
+			const std::vector<int>& samps = it->second;
+			int n = std::min((int)samps.size(), wspec.nSamples);
+			for (int s = 0; s < n; s++){
+				buf[ch * wspec.nSamples + s] = (double)samps[s];
+			}
+		}
+	}
+
 	m_tree->Fill();
 	return TCL_OK;
 }

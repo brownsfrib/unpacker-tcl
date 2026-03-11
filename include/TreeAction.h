@@ -43,7 +43,20 @@ class TreeAction : public IOCommand{
             int channels;
             double defaultValue;
 
-            BranchSpec() : channels(32), defaultValue(-1.0) {}
+            int sourceChannel;
+
+            BranchSpec() : channels(32), defaultValue(-1.0), sourceChannel(-1) {}
+        };
+
+        // Waveform branch: writes moduleName data as branchName[nChannels][nSamples]
+        struct WaveBranchSpec{
+            std::string moduleName;  // EventData waveform key (e.g. "adc1")
+            std::string branchName;  // ROOT branch name      (e.g. "adc")
+            int nChannels;           // number of physical channels
+            int nSamples;            // samples per waveform
+            double defaultValue;
+
+            WaveBranchSpec() : nChannels(2), nSamples(64), defaultValue(0.0) {}
         };
 
 	// For mapping channels to a detector number
@@ -85,6 +98,10 @@ class TreeAction : public IOCommand{
         std::string m_activeEvtFile;
 
         std::map<std::string, std::vector<double> > m_buffers;
+
+        // Waveform branch specs and flat 2D buffers (nChannels * nSamples)
+        std::vector<WaveBranchSpec> m_waveBranches;
+        std::map<std::string, std::vector<double>> m_waveBuffers;
         std::map<std::string, ObjectCmdData*> m_cmdData;
 	std::vector<MapSpec> m_maps;
 
@@ -94,6 +111,7 @@ class TreeAction : public IOCommand{
 
         int handleConfig(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
         int handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
+        int handleWaveBranch(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
 	int handleMap(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]);
         int handleAdd(Tcl_Interp* interp, Tcl_Obj* listObj);
         int handleRemove(Tcl_Interp* interp, Tcl_Obj* listObj);

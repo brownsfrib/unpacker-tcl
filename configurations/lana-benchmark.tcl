@@ -7,8 +7,8 @@
 
 unpacker create lana
 
-lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData/lana"
-lana input add runs {15 16 17}
+lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData/benchmark-lana"
+lana input add runs {15}
 
 lana stack module cQDC ADCV792 
 lana stack module iQDC ADCV792 
@@ -18,18 +18,19 @@ lana tree create Co60Scan
 Co60Scan config \
     -title "60Co scan data" \
     -description "scalerA=%scalerA% scalerB=%scalerB% run=%RUN%" \
-    -outdir "/projects/hira/sam/unpacker-26/dataTest/output/lana"
+    -outdir "/projects/hira/sam/unpacker-26/dataTest/output/benchmark-lana"
 
 Co60Scan branch cQDC -channels 32 -default -1e6 
 Co60Scan branch iQDC -channels 32 -default -1e6
 Co60Scan branch TDC  -channels 32 -default -1e6
 
-Co60Scan add {15 16 17}
+Co60Scan add {15}
 
 # Adding detector mapping to channels
+Co60Scan map PMT1 0 [list cQDC 0]
 for {set ch 0} {$ch < 32} {incr ch} {
 	set det [expr {$ch + 1}]
-	Co60Scan map cQDC $det [list cQDC $ch]
+	Co60Scan map test $det [list cQDC $ch]
 	Co60Scan map iQDC $det [list iQDC $ch]
 	Co60Scan map TDC  $det [list TDC  $ch]
 }

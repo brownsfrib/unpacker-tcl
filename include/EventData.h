@@ -32,11 +32,19 @@ class EventData{
 		int getValue(const std::string& _module, int channel, int defaultValue = -10000) const;
 		const std::map<int, int>& getModuleData(const std::string& _module) const;
 
+		// Waveform storage: (module, channel) -> vector of samples
+		void setWaveform(const std::string& _module, int channel, const std::vector<int>& samples);
+		bool hasWaveform(const std::string& _module, int channel) const;
+		const std::vector<int>& getWaveform(const std::string& _module, int channel) const;
+		const std::map<int, std::vector<int>>& getWaveformData(const std::string& _module) const;
+		bool hasWaveformModule(const std::string& _module) const;
 
 	private:
 		int m_runNumber;
 		int m_eventIndex;
 		std::map<std::string, std::map<int, int>> m_data;
+		std::map<std::string, std::map<int, std::vector<int>>> m_waveforms;
+
 };
 
 #endif

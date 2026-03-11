@@ -88,6 +88,11 @@ unsigned short* ADCV792::parseEvent(unsigned short* point, unsigned short*){
                         break;
                 }
 
+                // bit9 set = out-of-range/overflow word, not a valid data entry
+                if ((data1 >> 9) & 0x1){
+                        continue;
+                }
+
                 unsigned short Ichan = data1 & 0x1F;
                 unsigned short value = data2 & 0xFFF;
                 channel[j] = Ichan;
@@ -152,4 +157,3 @@ bool ADCV792::decode(unsigned short*& point, unsigned short* end, EventData& eve
     }
     return true;
 }
-

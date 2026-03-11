@@ -1,3 +1,17 @@
+// Listen
+// I understand that making an exact copy of a class
+// and just changing the name feels redundant.
+// I hear you
+// What you don't understand, probably becuase you haven't met me,
+// is that I am stupid.
+// I am an idiot.
+// This is my attempt at idiot proofing this unpacker
+
+// You call the ADC module that you have, requiring some sort of thought
+// on the user side, and then you forget about it.
+// Sue me. it works and im moving on with my life
+
+
 #ifndef ADCV792_H
 #define ADCV792_H
 
