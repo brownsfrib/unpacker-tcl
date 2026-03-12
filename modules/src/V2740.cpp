@@ -9,54 +9,83 @@ V2740::V2740(int nSamples_, int nsPerSample_)
 }
 
 bool V2740::readFragment(unsigned short*& point, unsigned short* end,
-                          uint32_t& outChannel, uint32_t& outTimestamp,
+                          uint32_t& outChannel, uint64_t& outFragTimestamp,
                           uint32_t& outEnergy, std::vector<uint32_t>& outSamples)
 {
-    int minWords16 = (N_HEADER_WORDS + nSamples + 1) * 2;
-    if (point + minWords16 > end) {
-        std::cerr << "V2740: buffer too short for fragment\n";
+    // Each fragment is 190 uint16:
+    //   [0..9]   CEventFragment header (20 bytes):
+    //              [0..3] timestamp (uint64)
+    //              [4..5] sourceID  (uint32)
+    //              [6..7] payload size in bytes (uint32)
+    //              [8..9] barrier type (uint32)
+    //   [10..13] embedded ring item header: size (uint32) + type (uint32)
+    //   [14..23] embedded body header: size(4)+timestamp(8)+sourceID(4)+barrier(4) = 20 bytes
+    //   [24..189] V2740 payload (166 uint16):
+    //              uint32 [0]  : payload size in uint16 words (166)
+    //              uint32 [1]  : module name tag ASCII LE ("adc1" = 0x31636461)
+    //              uint32 [2]  : high16 = physical channel number
+    //              uint32 [3]  : ns timestamp (32-bit; prefer fragment timestamp)
+    //              uint32 [4]  : raw timestamp lo
+    //              uint32 [5]  : raw timestamp hi
+    //              uint32 [6]  : fine timestamp / flags
+    //              uint32 [7]  : high16 = DPP-PHA energy
+    //              uint32 [8]  : reserved
+    //              uint32 [9]  : reserved
+    //              uint32 [10..10+nSamples-1] : waveform samples (ADC value in low16)
+    //              uint32 [10+nSamples]        : tail energy word
+    //              uint32 [10+nSamples+1..]    : padding zeros
+
+    const int FRAGMENT_SIZE    = 190;
+    const int FRAGMENT_WRAPPER = 24;  // CEventFragment(10) + ring hdr(4) + body hdr(10)
+
+    int minWords16 = FRAGMENT_WRAPPER + (N_HEADER_WORDS + nSamples + 1) * 2;
+    if ((int)(end - point) < minWords16) {
         return false;
     }
 
-    // ---- Header (10 uint32 words) ----
-    uint32_t fragPayloadWords = read32(point);  // [0] declared size in uint16 words
-    uint32_t nameTag          = read32(point);  // [1] ASCII module name (e.g. "adc1")
-    uint32_t word2            = read32(point);  // [2] high16 = physical channel number
-    outTimestamp              = read32(point);  // [3] ns timestamp
-    uint32_t rawTsLo          = read32(point);  // [4] raw timestamp lo (unused)
-    uint32_t rawTsHi          = read32(point);  // [5] raw timestamp hi (unused)
-    uint32_t flags            = read32(point);  // [6] fine ts / flags  (unused)
-    uint32_t energyWord       = read32(point);  // [7] high16 = DPP-PHA energy
+    unsigned short* fragStart = point;
+
+    // Read 64-bit fragment timestamp from CEventFragment header [0..3]
+    uint32_t tsLo    = read32(point);
+    uint32_t tsHi    = read32(point);
+    outFragTimestamp = ((uint64_t)tsHi << 32) | tsLo;
+
+    // Skip remainder of CEventFragment header + embedded ring item header + embedded body header
+    // words [4..23]: srcID(2) + payloadBytes(2) + barrier(2) + ringSize(2) + ringType(2)
+    //                + bodyHdrSize(2) + bodyHdrTs(4) + bodyHdrSrcID(2) + bodyHdrBarrier(2) = 20
+    point += 20;
+
+    // Now at V2740 payload word [0]
+    uint32_t payloadWords = read32(point);       // [0] payload size in uint16 words (166)
+    uint32_t nameTag      = read32(point);       // [1] ASCII module name ("adc1")
+    uint32_t word2        = read32(point);       // [2] high16 = physical channel number
+    read32(point);                               // [3] ns timestamp (unused)
+    read32(point);                               // [4] raw timestamp lo (unused)
+    read32(point);                               // [5] raw timestamp hi (unused)
+    read32(point);                               // [6] fine ts / flags (unused)
+    uint32_t energyWord   = read32(point);       // [7] high16 = DPP-PHA energy
     read32(point);                               // [8] reserved
     read32(point);                               // [9] reserved
 
-    (void)nameTag; (void)rawTsLo; (void)rawTsHi; (void)flags;
+    (void)nameTag;
 
     outChannel = (word2 >> 16) & 0xFFFF;
     outEnergy  = (energyWord >> 16) & 0xFFFF;
 
-    // ---- Waveform samples ----
     outSamples.resize(nSamples);
     for (int i = 0; i < nSamples; i++) {
-        if (point + 2 > end) {
-            std::cerr << "V2740: truncated waveform at sample " << i << "\n";
-            return false;
-        }
         outSamples[i] = read32(point) & 0xFFFF;
     }
 
-    // ---- Tail energy word ----
-    if (point + 2 <= end) {
-        read32(point); // consume tail, energy already read from header word[7]
+    // Sanity check on declared payload size before advancing
+    if ((int)payloadWords != 166) {
+        std::cerr << "V2740: unexpected payloadWords=" << payloadWords
+                  << " (expected 166) at fragment, skipping event\n";
+        point = end;
+        return false;
     }
 
-    // ---- Skip any remaining padding to end of declared payload ----
-    int consumed16 = (N_HEADER_WORDS + nSamples + 1) * 2;
-    int remaining  = (int)fragPayloadWords - consumed16;
-    if (remaining > 0 && point + remaining <= end) {
-        point += remaining;
-    }
-
+    point = fragStart + FRAGMENT_SIZE;
     return true;
 }
 
@@ -65,40 +94,39 @@ bool V2740::decode(unsigned short*& point,
                    EventData& event,
                    const std::string& moduleName)
 {
-    // The event builder output ring item body begins with a 4-byte (2 uint16)
-    // built-event body size prefix. Skip it.
-    const int BUILT_EVENT_SKIP = 2;
+    // EventReader::parseBodyHeader reads the outer body header size as a single uint16.
+    // For glom-built PHYSICS_EVENT items there is no body header; the field is 0x0000.
+    // parseBodyHeader does not match 0x14, falls to the no-header branch, and advances
+    // 2 uint16 (the size field itself). So decode() receives a pointer that is 2 uint16
+    // into the post-ring-header storage, i.e. at the body-header-size word itself.
+    //
+    // The buffer decode() sees:
+    //   [0..1]  outer body header size = 0 (uint32)         <- parseBodyHeader leftover
+    //   [2..3]  built-event body size in bytes (uint32, inclusive) <- NSCLDAQ built-event prefix
+    //   [4...]  CEventFragment structs (190 uint16 each)
+    const int BUILT_EVENT_SKIP = 4;
 
-    if (point + BUILT_EVENT_SKIP > end) {
-        std::cerr << "V2740: buffer too short for built-event prefix\n";
+    if ((int)(end - point) < BUILT_EVENT_SKIP) {
+        std::cerr << "V2740: buffer too short\n";
         return false;
     }
     point += BUILT_EVENT_SKIP;
 
-    // Loop over all fragments packed into this built event.
-    // glom (--build mode) packs all coincident channel triggers into one ring item.
-    // Each fragment is one channel's complete V2740 payload.
-    // The timestamp is the same for all fragments in a coincidence group;
-    // we store it once from the first fragment.
-    bool firstFragment = true;
-    bool anyDecoded    = false;
+    bool anyDecoded = false;
 
-    while (point < end) {
-        uint32_t fragChannel, fragTimestamp, fragEnergy;
+    while (point + 190 <= end) {
+        uint32_t fragChannel, fragEnergy;
+        uint64_t fragTimestamp;
         std::vector<uint32_t> fragSamples;
 
         if (!readFragment(point, end, fragChannel, fragTimestamp, fragEnergy, fragSamples)) {
             break;
         }
 
-        if (firstFragment) {
-            event.setValue(moduleName + "_timestamp", 0, (double)fragTimestamp);
-            firstFragment = false;
-        }
-
         std::vector<int> samplesInt(fragSamples.begin(), fragSamples.end());
         event.setWaveform(moduleName, (int)fragChannel, samplesInt);
-        event.setValue(moduleName + "_energy", (int)fragChannel, (double)fragEnergy);
+        event.setValue(moduleName + "_energy",    (int)fragChannel, (double)fragEnergy);
+        event.setValue(moduleName + "_timestamp", (int)fragChannel, (double)fragTimestamp);
 
         anyDecoded = true;
     }
