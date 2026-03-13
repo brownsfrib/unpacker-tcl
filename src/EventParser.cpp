@@ -10,7 +10,7 @@ bool EventParser::parse(const unsigned short* data, int nWords, const UnpackerCo
 	}
 
 	// Keep this for now if your payload still needs the event-level skip.
-	//point++;
+	point++;
 
 	for (size_t i = 0; i < context.moduleStack.size(); ++i){
 		const ModuleEntry& entry = context.moduleStack[i];

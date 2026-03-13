@@ -90,7 +90,7 @@ int TDC1190::peekGeo(unsigned short* point, unsigned short* end) const{
 // ---------------------------------------------------------------------------
 
 void TDC1190::readGlobalHeader(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x08){
         cout << "TDC1190 global header not found" << endl;
         abort();
@@ -105,7 +105,7 @@ void TDC1190::readGlobalHeader(unsigned short word1, unsigned short word2){
 }
 
 void TDC1190::readTDCheader(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x01){
         cout << "TDC1190 TDC header not found" << endl;
     }
@@ -115,7 +115,7 @@ void TDC1190::readTDCheader(unsigned short word1, unsigned short word2){
 }
 
 void TDC1190::readTDCmeasurement(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x00){
         cout << "TDC1190: not a measurement word" << endl;
     }
@@ -141,7 +141,7 @@ void TDC1190::readTDCmeasurement(unsigned short word1, unsigned short word2){
 }
 
 void TDC1190::readTDCtrailer(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x03){
         cout << "TDC1190: not a TDC trailer" << endl;
     }
@@ -151,7 +151,7 @@ void TDC1190::readTDCtrailer(unsigned short word1, unsigned short word2){
 }
 
 void TDC1190::readTDCerror(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x04){
         cout << "TDC1190: not a TDC error word" << endl;
     }
@@ -159,7 +159,7 @@ void TDC1190::readTDCerror(unsigned short word1, unsigned short word2){
 }
 
 void TDC1190::readTrailer(unsigned short word1, unsigned short word2){
-    uint32_t v = ((uint32_t)word1 << 16) | word2;
+    uint32_t v = ((uint32_t)word2 << 16) | word1;
     if (((v >> 27) & 0x1f) != 0x10){
         cout << "TDC1190: not a global trailer" << endl;
     }
@@ -180,36 +180,28 @@ void TDC1190::readTrailer(unsigned short word1, unsigned short word2){
 // ---------------------------------------------------------------------------
 // parseEvent
 // ---------------------------------------------------------------------------
-unsigned short* TDC1190::parseEvent(unsigned short* point, unsigned short* /*end*/){
-    unsigned short word1 = *point++;
-    unsigned short word2 = *point++;
-    readGlobalHeader(word1, word2);
+
+unsigned short* TDC1190::parseEvent(unsigned short* point, unsigned short* end){
+    unsigned short word_lo = *point++;
+    unsigned short word_hi = *point++;
+    readGlobalHeader(word_lo, word_hi);
 
     for (;;){
-        word1 = *point++;
-
-        // Single-word global trailer: 0x8000 with implicit zero low word.
-        // 0x80000000 has tag bits[31:27] = 10000 = 0x10 = GLOBAL_TRAILER.
-        if (word1 == 0x8000){
-            readTrailer(word1, 0x0000);
-            break;
-        }
-
-        word2 = *point++;
-        uint32_t v        = ((uint32_t)word1 << 16) | word2;
+        word_lo = *point++;
+        word_hi = *point++;
+        uint32_t v     = ((uint32_t)word_hi << 16) | word_lo;
         unsigned short wt = (v >> 27) & 0x1f;
 
         switch (wt){
-            case 0x10:  readTrailer(word1, word2);        goto done;
-            case 0x00:  readTDCmeasurement(word1, word2); break;
-            case 0x01:  readTDCheader(word1, word2);      break;
-            case 0x03:  readTDCtrailer(word1, word2);     break;
-            case 0x04:  readTDCerror(word1, word2);       break;
-            case 0x11:  /* trigger time tag — ignore */   break;
-            case 0x18:  /* filler — ignore */             break;
+            case 0x10:  readTrailer(word_lo, word_hi);        goto done;
+            case 0x00:  readTDCmeasurement(word_lo, word_hi); break;
+            case 0x01:  readTDCheader(word_lo, word_hi);      break;
+            case 0x03:  readTDCtrailer(word_lo, word_hi);     break;
+            case 0x04:  readTDCerror(word_lo, word_hi);       break;
+            case 0x11:  break;
+            case 0x18:  break;
             default:
-                cout << "TDC1190: unknown word type 0x" << hex << wt
-                     << " (0x" << v << ")" << dec << endl;
+                cout << "TDC1190: unknown word type 0x" << hex << wt << dec << endl;
                 break;
         }
     }
@@ -222,52 +214,27 @@ unsigned short* TDC1190::parseEvent(unsigned short* point, unsigned short* /*end
 // ---------------------------------------------------------------------------
 bool TDC1190::readPhysicsEvent(unsigned short*& point, unsigned short* end){
     resetEventState();
-
-    // Skip over non-sentinel, non-header prefix words (at most 4).
-    // This handles module-level size/tag prefix words emitted before TDC data
-    // (e.g. thgem events begin with [byte_count] [0x0006] before the global header).
-    // Stop immediately at 0xffff so we never step over sentinel blocks.
-    const int maxSkip = 4;
-    for (int i = 0; i < maxSkip && point < end; i++){
-        if (point[0] == 0xffff)       break; // sentinel — stop
-        if (looksLikeGlobalHeader(point, end)) break; // found it
-        point++;
-    }
-
-    // Four-word no-data block: ffff ffff ffff ffff  (LANA TDC when no hits)
-    if (point + 3 < end &&
-        point[0] == 0xffff && point[1] == 0xffff &&
+    // 4x ffff = no TDC data this event
+    if (point[0] == 0xffff && point[1] == 0xffff &&
         point[2] == 0xffff && point[3] == 0xffff){
         point += 4;
         return true;
     }
 
-    // Two-word sentinel block with nothing following (thgem empty events:
-    // the block is just "ffff ffff" at the end of the payload).
-    // Distinguish from the two-word *prefix* sentinels (ffff ffff followed
-    // by a global header) by checking whether a header comes after.
-    if (point + 1 < end && point[0] == 0xffff && point[1] == 0xffff){
-        if (!looksLikeGlobalHeader(point + 2, end)){
-            // No header follows — this IS the no-data marker, consume and done.
-            point += 2;
-            return true;
-        }
-        // Header follows — these are prefix sentinels, skip them.
+    // 2x ffff = leading sentinel left by previous module trailing check
+    if (point[0] == 0xffff && point[1] == 0xffff){
         point += 2;
-    }
-
-    // Must now be at a global header
-    if (!looksLikeGlobalHeader(point, end)){
-        cout << "TDC1190: expected global header, got 0x"
-             << hex << point[0] << " 0x" << point[1] << dec << endl;
-        return false;
     }
 
     point = parseEvent(point, end);
 
-    // Consume two-word suffix sentinels if present
-    if (point + 1 < end && point[0] == 0xffff && point[1] == 0xffff){
-        point += 2;
+    // TDC is last in stack — consume the trailing sentinels
+    unsigned short e0 = *point++;
+    unsigned short e1 = *point++;
+    if (e0 != 0xffff || e1 != 0xffff){
+        //cout << "TDC1190: expected trailing sentinels, got 0x"
+        //     << hex << e0 << " 0x" << e1 << dec << endl;
+        return false;
     }
 
     return true;
