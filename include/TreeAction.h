@@ -100,7 +100,8 @@ class TreeAction : public IOCommand{
         int m_activeRun;
         std::string m_activeEvtFile;
 
-        std::map<std::string, std::vector<double> > m_buffers;
+        std::map<std::string, std::vector<double> > m_buffers; // buffer to store data in
+	std::map<std::string, int> m_hitCounters; // for writing out/resetting buffers - not recording a ton of zeros
 
         // Waveform branch specs and flat 2D buffers (nChannels * nSamples)
         std::vector<WaveBranchSpec> m_waveBranches;

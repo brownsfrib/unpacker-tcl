@@ -371,8 +371,12 @@ void TreeAction::resetBuffers(){
 	for (size_t i=0; i < m_spec.branches.size(); i++){
 		const BranchSpec& spec = m_spec.branches[i];
 		std::vector<double>& buf = m_buffers[spec.branchName];
-		int bufSize = (spec.depth > 1) ? spec.channels*spec.depth : spec.channels;
-		buf.assign(bufSize, spec.defaultValue);
+		std::fill(buf.begin(), buf.end(), spec.defaultValue);
+		if (spec.depth > 1){
+			m_hitCounters[spec.branchName] = 0;
+		}
+		//int bufSize = (spec.depth > 1) ? spec.channels*spec.depth : spec.channels;
+		//buf.assign(bufSize, spec.defaultValue);
 	}
 	for (size_t i=0; i < m_waveBranches.size(); i++){
 		const WaveBranchSpec& wspec = m_waveBranches[i];
@@ -395,6 +399,11 @@ void TreeAction::buildBranches(){
 		
 		std::ostringstream leaf;
 		if (spec.depth > 1){
+			std::string counterName = "n" + spec.branchName + "Hits";
+			int& counter = m_hitCounters[spec.branchName];
+			counter = 0;
+			m_tree->Branch(counterName.c_str(), &counter, (counterName + "/I").c_str());
+
 			buf.assign(spec.channels*spec.depth, spec.defaultValue);
 			leaf << spec.branchName << "[" << spec.channels << "][" << spec.depth << "]/D";
 		}
@@ -505,22 +514,43 @@ int TreeAction::processEvent(const EventData& event){
 
 		if (event.hasMultiHitModule(lookupKey)){
 			const std::map<int, std::vector<int>>& mhData = event.getMultiHitData(lookupKey);
-			for (std::map<int, std::vector<int>>::const_iterator it = mhData.begin(); it != mhData.end(); it++){
-				int ch = it->first;
-				if ((ch < 0) || (ch >= spec.channels)){
-					continue;
-				}
-				const std::vector<int>& hits = it->second;
-				int nHits = std::min((int)hits.size(), spec.depth);
-				if (spec.depth > 1){
-					// 2D layout: buf[ch * depth + hitIndex]
-					for (int h=0; h < nHits; h++){
-						buf[ch*spec.depth + h] = (double)hits[h];
+
+			if (spec.depth > 1){ // multi valued events
+				int maxHits = 0;
+				for (std::map<int, std::vector<int>>::const_iterator it = mhData.begin(); it != mhData.end(); it++){
+					int channel = it->first;
+					if ((channel < 0) || (channel >= spec.channels)){
+						continue;
+					}
+					int n = std::min((int)it->second.size(), spec.depth);
+					if (n > maxHits){
+						maxHits = n;
 					}
 				}
-				else{
-					// depth == 1: single-value branch, take first hit
-					buf[ch] = (double)hits[0];
+				m_hitCounters[spec.branchName] = maxHits;
+
+				for (std::map<int, std::vector<int>>::const_iterator it = mhData.begin(); it != mhData.end(); it++){
+					int channel = it->first;
+					if ((channel < 0) || (channel >= spec.channels)){
+						continue;
+					}
+					const std::vector<int>& hits = it->second;
+					int nHits = std::min((int)hits.size(), spec.depth);
+					if (spec.depth > 1){
+						// 2D layout: buf[ch * depth + hitIndex]
+						for (int h=0; h < nHits; h++){
+							buf[channel*maxHits + h] = (double)hits[h];
+						}
+					}
+				}
+			}
+			else{ // single valued readout (like an ADC)
+				for (std::map<int, std::vector<int>>::const_iterator it = mhData.begin(); it != mhData.end(); it++){
+					int channel = it->first;
+					if ((channel < 0) || (channel >= spec.channels)){
+						continue;
+					}
+					buf[channel] = (double)it->second[0];
 				}
 			}
 			continue;
