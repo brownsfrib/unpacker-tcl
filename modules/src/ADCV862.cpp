@@ -9,7 +9,7 @@ void ADCV862::resetEventState(){
 	convertedChannels = 0;
 	crate    = 0;
 	geoAddr  = 0;
-	for (int i=0; i < 32; i++){
+	for (int i=0; i < CHANNELS; i++){
 		channel[i]   = 0;
 		data[i]      = 0;
 		underflow[i] = 0;

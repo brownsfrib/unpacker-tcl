@@ -15,35 +15,39 @@
 #ifndef ADCV785_H
 #define ADCV785_H
 
-#include <cstdlib>
+// C++ includes
 #include <iostream>
+#include <cstdlib>
 #include <iomanip>
+
+// Unpacker includes
 #include "Module.h"
 
+#define CHANNELS 32
 class ADCV785 : public Module{
-    public:
-        ADCV785();
-        virtual ~ADCV785(){}
-
-        unsigned short convertedChannels;
-        unsigned short crate;
-        unsigned short geoAddr;
-        unsigned short channel[32];
-        unsigned short data[32];
-        unsigned short underflow[32];
-        unsigned short overflow[32];
-
-        unsigned short* parseEvent(unsigned short* point, unsigned short* end);
-        bool readPhysicsEvent(unsigned short*& point, unsigned short* end);
-        virtual bool decode(unsigned short*& point,
-                            unsigned short* end,
-                            EventData& event,
-                            const std::string& moduleName);
-
-    private:
-        void resetEventState();
-        bool looksLikeHeader(unsigned short* point, unsigned short* end) const;
-        int  peekSlot(unsigned short* point, unsigned short* end) const;
+	public:
+		ADCV785();
+		virtual ~ADCV785(){}
+		
+		unsigned short convertedChannels;
+		unsigned short crate;
+		unsigned short geoAddr;
+		unsigned short channel[CHANNELS];
+		unsigned short data[CHANNELS];
+		unsigned short underflow[CHANNELS];
+		unsigned short overflow[CHANNELS];
+		
+		unsigned short* parseEvent(unsigned short* point, unsigned short* end);
+		bool readPhysicsEvent(unsigned short*& point, unsigned short* end);
+		virtual bool decode(unsigned short*& point,
+		unsigned short* end,
+		EventData& event,
+		const std::string& moduleName);
+	
+	private:
+		void resetEventState();
+		bool looksLikeHeader(unsigned short* point, unsigned short* end) const;
+		int  peekSlot(unsigned short* point, unsigned short* end) const;
 };
 
 #endif
