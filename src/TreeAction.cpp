@@ -405,7 +405,7 @@ void TreeAction::buildBranches(){
 			m_tree->Branch(counterName.c_str(), &counter, (counterName + "/I").c_str());
 
 			buf.assign(spec.channels*spec.depth, spec.defaultValue);
-			leaf << spec.branchName << "[" << spec.channels << "][" << spec.depth << "]/D";
+			leaf << spec.branchName << "[" << counterName << "][" << spec.channels << "]/D";
 		}
 		else{
 			buf.assign(spec.channels, spec.defaultValue);
@@ -539,7 +539,7 @@ int TreeAction::processEvent(const EventData& event){
 					if (spec.depth > 1){
 						// 2D layout: buf[ch * depth + hitIndex]
 						for (int h=0; h < nHits; h++){
-							buf[channel*maxHits + h] = (double)hits[h];
+							buf[h*spec.channels + channel] = (double)hits[h];
 						}
 					}
 				}
