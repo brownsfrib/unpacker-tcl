@@ -64,6 +64,48 @@ const std::map<int, int>& EventData::getModuleData(const std::string& _module) c
 	return m_data.find(_module)->second;
 }
 
+
+// Multi hit saving stuff
+void EventData::addHit(const std::string& _module, int channel, int value){
+	m_multiHit[_module][channel].push_back(value);
+}
+
+bool EventData::hasMultiHitModule(const std::string& _module) const{
+	return m_multiHit.find(_module) != m_multiHit.end();
+}
+
+bool EventData::hasMultiHitData(const std::string& _module, int channel) const{
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator it = m_multiHit.find(_module);
+	if (it == m_multiHit.end()){
+		return false;
+	}
+	return it->second.find(channel) != it->second.end();
+}
+
+const std::vector<int>& EventData::getMultiHitChannel(const std::string& _module, int channel) const{
+	static const std::vector<int> empty;
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator it = m_multiHit.find(_module);
+	if (it == m_multiHit.end()){
+		return empty;
+	}
+	std::map<int, std::vector<int>>::const_iterator channelIt = it->second.find(channel);
+	if (channelIt == it->second.end()){
+		return empty;
+	}
+	return channelIt->second;
+}
+
+const std::map<int, std::vector<int>>& EventData::getMultiHitData(const std::string& _module) const{
+	static const std::map<int, std::vector<int>> empty;
+	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator it = m_multiHit.find(_module);
+	if (it == m_multiHit.end()){
+		return empty;
+	}
+	return it->second;
+}
+
+
+// Waveform saving stuff
 void EventData::setWaveform(const std::string& _module, int channel, const std::vector<int>& samples){
 	m_waveforms[_module][channel] = samples;
 }

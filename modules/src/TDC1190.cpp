@@ -257,7 +257,8 @@ bool TDC1190::decode(unsigned short*& point, unsigned short* end,
 	
 	for (int j = 0; j < getNdata(); j++){
 		tdcStuff hit = getHit(j);
-		event.setValue(moduleName, hit.channel, hit.time);
+		//event.setValue(moduleName, hit.channel, hit.time);
+		event.addHit(moduleName, hit.channel, hit.time);
 	}
 	
 	return true;

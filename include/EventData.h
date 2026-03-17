@@ -32,6 +32,13 @@ class EventData{
 		int getValue(const std::string& _module, int channel, int defaultValue = -10000) const;
 		const std::map<int, int>& getModuleData(const std::string& _module) const;
 
+		// multi hit storage (TDC1190 stuff)
+		void addHit(const std::string& _module, int channel, int value);
+		bool hasMultiHitModule(const std::string& _module) const;
+		bool hasMultiHitData(const std::string& _module, int channel) const;
+		const std::vector<int>& getMultiHitChannel(const std::string& _module, int channel) const;
+		const std::map<int, std::vector<int>>& getMultiHitData(const std::string& _module) const;
+
 		// Waveform storage: (module, channel) -> vector of samples
 		void setWaveform(const std::string& _module, int channel, const std::vector<int>& samples);
 		bool hasWaveform(const std::string& _module, int channel) const;
@@ -42,8 +49,9 @@ class EventData{
 	private:
 		int m_runNumber;
 		int m_eventIndex;
-		std::map<std::string, std::map<int, int>> m_data;
-		std::map<std::string, std::map<int, std::vector<int>>> m_waveforms;
+		std::map<std::string, std::map<int, int>> m_data; // ADCV792 style
+		std::map<std::string, std::map<int, std::vector<int>>> m_multiHit; //TDC1190 style
+		std::map<std::string, std::map<int, std::vector<int>>> m_waveforms; //V2740 digitizer style
 
 };
 

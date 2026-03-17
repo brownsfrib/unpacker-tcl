@@ -2,6 +2,8 @@
 #define TREEACTION_H
 
 // C++ includes
+#include <iostream>
+#include <algorithm>
 #include <map>
 #include <set>
 #include <string>
@@ -41,6 +43,7 @@ class TreeAction : public IOCommand{
             std::string moduleName;
             std::string branchName;
             int channels;
+	    int depth;
             double defaultValue;
 
             int sourceChannel;
@@ -62,11 +65,11 @@ class TreeAction : public IOCommand{
 	// For mapping channels to a detector number
 	struct MapSpec{
 		std::string mapName; // cQDC, for example
-		int detector;
+		std::string detName;
 		std::string _module;
 		int channel;
 
-		MapSpec() : detector(-1), channel(-1) {}
+		MapSpec() : channel(-1) {}
 	};
 
         struct TreeSpec{
