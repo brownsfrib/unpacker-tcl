@@ -34,8 +34,9 @@ static Module* makeModule(const ModuleEntry& entry){
     }
 
     if (entry.classType == "V2740"){
-	    int nSamples = 64;
-	    int nsPerSample = 8;
+	    int nSamples 	= 64;
+	    int nsPerSample 	= 8;
+	    int depth 		= 64;
 
 	    std::map<std::string, std::string>::const_iterator it;
 	    it = entry.params.find("recordsamples");
@@ -46,7 +47,11 @@ static Module* makeModule(const ModuleEntry& entry){
 	    if (it != entry.params.end()){
 		    nsPerSample = std::atoi(it->second.c_str());
 	    }
-	    return new V2740(nSamples, nsPerSample);
+	    it = entry.params.find("depth");
+	    if (it != entry.params.end()){
+		    depth = std::atoi(it->second.c_str());
+	    }
+	    return new V2740(nSamples, nsPerSample, depth);
     }
 
     return 0;

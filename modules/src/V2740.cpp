@@ -64,6 +64,15 @@ bool V2740::decode(
 			break;
 		}
 
+		DigiHit hit;
+		hit.channel 	= (int)fragChannel;
+		hit.energy	= (int)fragEnergy;
+		hit.timestamp	= (double)fragTimestamp;
+		hit.samples.assign(fragSamples.begin(), fragSamples.end());
+		event.addDigiHit(moduleName, hit);
+		anyDecoded = true;
+
+		/*
 		if (event.hasWaveform(moduleName, (int)fragChannel)){
 			continue;
 		}
@@ -72,7 +81,7 @@ bool V2740::decode(
 		event.setWaveform(moduleName, (int)fragChannel, samplesInt);
 		event.setValue(moduleName + "_energy",    (int)fragChannel, (double)fragEnergy);
 		event.setValueDouble(moduleName + "_timestamp", (int)fragChannel, (double)fragTimestamp);
-		anyDecoded = true;
+		*/
 	}
 	
 	return anyDecoded;

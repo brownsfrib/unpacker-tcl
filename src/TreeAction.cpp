@@ -206,11 +206,11 @@ int TreeAction::handleWaveBranch(Tcl_Interp* interp, int objc, Tcl_Obj* const ob
 	}
 
 	WaveBranchSpec spec;
-	spec.moduleName  = Tcl_GetString(objv[2]);
-	spec.branchName  = spec.moduleName;
-	spec.nChannels   = 2;
-	spec.nSamples    = 64;
-	spec.defaultValue = 0.0;
+	spec.moduleName  	= Tcl_GetString(objv[2]);
+	spec.branchName  	= spec.moduleName;
+	spec.depth 		= 64;
+	spec.nSamples    	= 64;
+	spec.defaultValue 	= 0.0;
 
 	for (int i = 3; i < objc; i += 2){
 		if ((i + 1) >= objc){
@@ -220,8 +220,8 @@ int TreeAction::handleWaveBranch(Tcl_Interp* interp, int objc, Tcl_Obj* const ob
 		if (opt == "-name"){
 			spec.branchName = Tcl_GetString(objv[i+1]);
 		}
-		else if (opt == "-nchannels"){
-			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.nChannels) != TCL_OK){return TCL_ERROR;}
+		else if (opt == "-depth"){
+			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.depth) != TCL_OK){return TCL_ERROR;}
 		}
 		else if (opt == "-nsamples"){
 			if (Tcl_GetIntFromObj(interp, objv[i+1], &spec.nSamples) != TCL_OK){return TCL_ERROR;}
@@ -297,7 +297,12 @@ int TreeAction::handleClear(){
 	m_spec.branches.clear();
 	m_buffers.clear();
 	m_waveBranches.clear();
-	m_waveBuffers.clear();
+	m_waveCounters.clear();
+	m_waveChannelBufs.clear();
+	m_waveEnergyBufs.clear();
+	m_waveTimestampBufs.clear();
+	m_waveWaveBufs.clear();
+
 	m_maps.clear();
 	return TCL_OK;
 }
@@ -375,13 +380,17 @@ void TreeAction::resetBuffers(){
 		if (spec.depth > 1){
 			m_hitCounters[spec.branchName] = 0;
 		}
-		//int bufSize = (spec.depth > 1) ? spec.channels*spec.depth : spec.channels;
-		//buf.assign(bufSize, spec.defaultValue);
 	}
+
+	// Waveform recording branches
 	for (size_t i=0; i < m_waveBranches.size(); i++){
 		const WaveBranchSpec& wspec = m_waveBranches[i];
-		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
-		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
+		std::string name = wspec.branchName;
+		m_waveCounters[name] = 0;
+		std::fill(m_waveChannelBufs[name].begin(), m_waveChannelBufs[name].end(), -1);
+		std::fill(m_waveEnergyBufs[name].begin(), m_waveEnergyBufs[name].end(), wspec.defaultValue);
+		std::fill(m_waveTimestampBufs[name].begin(), m_waveTimestampBufs[name].end(), wspec.defaultValue);
+		std::fill(m_waveWaveBufs[name].begin(), m_waveWaveBufs[name].end(), wspec.defaultValue);
 	}
 }
 
@@ -414,15 +423,40 @@ void TreeAction::buildBranches(){
 		
 		m_tree->Branch(spec.branchName.c_str(), &buf[0], leaf.str().c_str());
 	}
-	// Waveform branches: flat buffer [nChannels * nSamples], ROOT sees [nChannels][nSamples]
+
+
 	for (size_t i = 0; i < m_waveBranches.size(); i++){
 		const WaveBranchSpec& wspec = m_waveBranches[i];
-		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
-		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
-
-		std::ostringstream leaf;
-		leaf << wspec.branchName << "[" << wspec.nChannels << "][" << wspec.nSamples << "]/D";
-		m_tree->Branch(wspec.branchName.c_str(), &buf[0], leaf.str().c_str());
+		std::string name = wspec.branchName;
+		std::string counterName = "n" + name + "Hits";
+		
+		int& counter = m_waveCounters[name];
+		counter = 0;
+		m_tree->Branch(counterName.c_str(), &counter, (counterName + "/I").c_str());
+		
+		std::vector<int>& chBuf = m_waveChannelBufs[name];
+		chBuf.assign(wspec.depth, -1);
+		std::ostringstream chLeaf;
+		chLeaf << name << "Channel[" << counterName << "]/I";
+		m_tree->Branch((name + "Channel").c_str(), &chBuf[0], chLeaf.str().c_str());
+		
+		std::vector<double>& enBuf = m_waveEnergyBufs[name];
+		enBuf.assign(wspec.depth, wspec.defaultValue);
+		std::ostringstream enLeaf;
+		enLeaf << name << "Energy[" << counterName << "]/D";
+		m_tree->Branch((name + "Energy").c_str(), &enBuf[0], enLeaf.str().c_str());
+		
+		std::vector<double>& tsBuf = m_waveTimestampBufs[name];
+		tsBuf.assign(wspec.depth, wspec.defaultValue);
+		std::ostringstream tsLeaf;
+		tsLeaf << name << "Timestamp[" << counterName << "]/D";
+		m_tree->Branch((name + "Timestamp").c_str(), &tsBuf[0], tsLeaf.str().c_str());
+		
+		std::vector<double>& waveBuf = m_waveWaveBufs[name];
+		waveBuf.assign(wspec.depth * wspec.nSamples, wspec.defaultValue);
+		std::ostringstream waveLeaf;
+		waveLeaf << name << "[" << counterName << "][" << wspec.nSamples << "]/D";
+		m_tree->Branch(name.c_str(), &waveBuf[0], waveLeaf.str().c_str());
 	}
 }
 
@@ -556,21 +590,6 @@ int TreeAction::processEvent(const EventData& event){
 			continue;
 		}
 		
-		if (!event.hasModule(lookupKey)){
-			if (!event.hasModuleDouble(lookupKey)){
-				continue;
-			}
-			const std::map<int, double>& dData = event.getModuleDataDouble(lookupKey);
-			for (std::map<int, double>::const_iterator it = dData.begin(); it != dData.end(); it++){
-				int channel = it->first;
-				if ((channel < 0) || (channel >= spec.channels)){
-					continue;
-				}
-				buf[channel] = it->second;
-			}
-			continue;
-		}
-		
 		const std::map<int, int>& data = event.getModuleData(lookupKey);
 		for (std::map<int, int>::const_iterator it = data.begin(); it != data.end(); ++it){
 			int ch = it->first;
@@ -585,25 +604,31 @@ int TreeAction::processEvent(const EventData& event){
 	}
 	
 	// Fill waveform branches
-	for (size_t i = 0; i < m_waveBranches.size(); i++){
+	for (size_t i=0; i < m_waveBranches.size(); i++){
 		const WaveBranchSpec& wspec = m_waveBranches[i];
-		std::vector<double>& buf = m_waveBuffers[wspec.branchName];
-		buf.assign(wspec.nChannels * wspec.nSamples, wspec.defaultValue);
-
-		if (!event.hasWaveformModule(wspec.moduleName)){
+		std::string name = wspec.branchName;
+		
+		if (!event.hasDigiHits(wspec.moduleName)){
 			continue;
 		}
-
-		const std::map<int, std::vector<int>>& wdata = event.getWaveformData(wspec.moduleName);
-		for (std::map<int, std::vector<int>>::const_iterator it = wdata.begin(); it != wdata.end(); ++it){
-			int ch = it->first;
-			if (ch < 0 || ch >= wspec.nChannels){
-				continue;
-			}
-			const std::vector<int>& samps = it->second;
-			int n = std::min((int)samps.size(), wspec.nSamples);
-			for (int s = 0; s < n; s++){
-				buf[ch * wspec.nSamples + s] = (double)samps[s];
+		
+		const std::vector<DigiHit>& hits = event.getDigiHits(wspec.moduleName);
+		int nHits = std::min((int)hits.size(), wspec.depth);
+		m_waveCounters[name] = nHits;
+		
+		std::vector<int>& chBuf       = m_waveChannelBufs[name];
+		std::vector<double>& enBuf    = m_waveEnergyBufs[name];
+		std::vector<double>& tsBuf    = m_waveTimestampBufs[name];
+		std::vector<double>& waveBuf  = m_waveWaveBufs[name];
+		
+		for (int h=0; h < nHits; h++){
+			chBuf[h] = hits[h].channel;
+			enBuf[h] = (double)hits[h].energy;
+			tsBuf[h] = hits[h].timestamp;
+			
+			int n = std::min((int)hits[h].samples.size(), wspec.nSamples);
+			for (int s=0; s < n; s++){
+				waveBuf[h * wspec.nSamples + s] = (double)hits[h].samples[s];
 			}
 		}
 	}

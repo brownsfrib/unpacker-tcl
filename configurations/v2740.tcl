@@ -7,8 +7,9 @@
 
 unpacker create lana
 
+set runTest [list 4]
 lana input stagearea "/projects/hira/sam/unpacker-26/dataTest/rawData/lana"
-lana input add runs {4}
+lana input add runs $runTest
 
 lana stack module v2740 V2740 -recordsamples 64 -nsPerSample 8
 
@@ -18,9 +19,9 @@ digi config \
     -description "scalerA=%scalerA% scalerB=%scalerB% run=%RUN%" \
     -outdir "/projects/hira/sam/unpacker-26/dataTest/output/lana"
 
-digi wavebranch v2740 -name adc -nchannels 4 -nsamples 64 -default -1e2
-digi branch v2740_energy -name energy -channels 4 -default -1e2 
-digi branch v2740_timestamp -name timestamp -channels 4 -default -1e2
+# Keep depth = number of channels in the V2740
+# Writes out number of hits, which channel got hit, timestamp, energy, and waveform
+digi wavebranch v2740 -name lanaDigi -nsamples 64 -depth 64 -default -1e2
 
-digi add {4}
+digi add $runTest
 

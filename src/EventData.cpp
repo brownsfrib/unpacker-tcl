@@ -10,8 +10,8 @@ void EventData::clear(){
 	m_runNumber = -1;
 	m_eventIndex = -1;
 	m_data.clear();
-	m_dataDouble.clear();
-	m_waveforms.clear();
+	m_multiHit.clear();
+	m_digiHits.clear();
 }
 
 void EventData::setRunNumber(int run){
@@ -107,62 +107,18 @@ const std::map<int, std::vector<int>>& EventData::getMultiHitData(const std::str
 
 
 // Waveform saving stuff
-void EventData::setWaveform(const std::string& _module, int channel, const std::vector<int>& samples){
-	m_waveforms[_module][channel] = samples;
+void EventData::addDigiHit(const std::string& _module, const DigiHit& hit){
+	m_digiHits[_module].push_back(hit);
 }
 
-bool EventData::hasWaveformModule(const std::string& _module) const{
-	return m_waveforms.find(_module) != m_waveforms.end();
+bool EventData::hasDigiHits(const std::string& _module) const{
+	return m_digiHits.find(_module) != m_digiHits.end();
 }
 
-bool EventData::hasWaveform(const std::string& _module, int channel) const{
-	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
-	if (modIt == m_waveforms.end()) return false;
-	return modIt->second.find(channel) != modIt->second.end();
-}
-
-const std::vector<int>& EventData::getWaveform(const std::string& _module, int channel) const{
-	static const std::vector<int> empty;
-	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
-	if (modIt == m_waveforms.end()) return empty;
-	std::map<int, std::vector<int>>::const_iterator chIt = modIt->second.find(channel);
-	if (chIt == modIt->second.end()) return empty;
-	return chIt->second;
-}
-
-const std::map<int, std::vector<int>>& EventData::getWaveformData(const std::string& _module) const{
-	static const std::map<int, std::vector<int>> empty;
-	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
-	if (modIt == m_waveforms.end()) return empty;
-	return modIt->second;
-}
-
-
-// new additions for timestamp extraction
-void EventData::setValueDouble(const std::string& _module, int channel, double value){
-	m_dataDouble[_module][channel] = value;
-}
-
-bool EventData::hasModuleDouble(const std::string& _module) const{
-	return m_dataDouble.find(_module) != m_dataDouble.end();
-}
-
-double EventData::getValueDouble(const std::string& _module, int channel, double defaultValue) const{
-	std::map<std::string, std::map<int, double>>::const_iterator modIt = m_dataDouble.find(_module);
-	if (modIt == m_dataDouble.end()){
-		return defaultValue;
-	}
-	std::map<int, double>::const_iterator chIt = modIt->second.find(channel);
-	if (chIt == modIt->second.end()){
-		return defaultValue;
-	}
-	return chIt->second;
-}
-
-const std::map<int, double>& EventData::getModuleDataDouble(const std::string& _module) const{
-	static const std::map<int, double> empty;
-	std::map<std::string, std::map<int, double>>::const_iterator it = m_dataDouble.find(_module);
-	if (it == m_dataDouble.end()){
+const std::vector<DigiHit>& EventData::getDigiHits(const std::string& _module) const{
+	static const std::vector<DigiHit> empty;
+	std::map<std::string, std::vector<DigiHit>>::const_iterator it = m_digiHits.find(_module);
+	if (it == m_digiHits.end()){
 		return empty;
 	}
 	return it->second;

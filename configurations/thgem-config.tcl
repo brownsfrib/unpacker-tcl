@@ -14,7 +14,9 @@ thgem input add runs {10}
 
 # Same setup as your VMUSB stack
 # If you change the daqconfig.tcl, you need to change this as well
-# The order in which "stack module" is called needs to reflect the "stack config event -modules" call in daqconfig.tcl
+# The order in which "stack module" is called needs to reflect 
+# the "stack config event -modules" call in daqconfig.tcl
+
 thgem stack module TDC TDC1190 -depth 2 -referenceChannel 0 -nchannels 32
 thgem stack module ADC ADCV792
 

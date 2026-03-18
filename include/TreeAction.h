@@ -55,11 +55,11 @@ class TreeAction : public IOCommand{
         struct WaveBranchSpec{
             std::string moduleName;  // EventData waveform key (e.g. "adc1")
             std::string branchName;  // ROOT branch name      (e.g. "adc")
-            int nChannels;           // number of physical channels
+	    int depth;		     // Number of channels to be recorded (should always be total channels in digitizer)
             int nSamples;            // samples per waveform
             double defaultValue;
 
-            WaveBranchSpec() : nChannels(2), nSamples(64), defaultValue(0.0) {}
+            WaveBranchSpec() : depth(64), nSamples(64), defaultValue(0.0) {}
         };
 
 	// For mapping channels to a detector number
@@ -103,9 +103,16 @@ class TreeAction : public IOCommand{
         std::map<std::string, std::vector<double> > m_buffers; // buffer to store data in
 	std::map<std::string, int> m_hitCounters; // for writing out/resetting buffers - not recording a ton of zeros
 
-        // Waveform branch specs and flat 2D buffers (nChannels * nSamples)
-        std::vector<WaveBranchSpec> m_waveBranches;
-        std::map<std::string, std::vector<double>> m_waveBuffers;
+
+	// Waveform stuff
+	std::vector<WaveBranchSpec> m_waveBranches;
+	std::map<std::string, int> m_waveCounters; // nHits counter per branch
+	std::map<std::string, std::vector<int>> m_waveChannelBufs; // which channel each hit is in
+	std::map<std::string, std::vector<double>> m_waveEnergyBufs; // energy per hit
+	std::map<std::string, std::vector<double>> m_waveTimestampBufs; // timestamp per hit
+	std::map<std::string, std::vector<double>> m_waveWaveBufs; // horrible name, waveform[nHits*nSamples]
+
+
         std::map<std::string, ObjectCmdData*> m_cmdData;
 	std::vector<MapSpec> m_maps;
 

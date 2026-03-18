@@ -13,6 +13,14 @@
 #include "TH1.h"
 #include "TH2.h"
 
+// For storing waveform data
+struct DigiHit{
+	int channel;
+	int energy;
+	double timestamp;
+	std::vector<int> samples;
+};
+
 class EventData{
 	public:
 		EventData();
@@ -39,24 +47,17 @@ class EventData{
 		const std::vector<int>& getMultiHitChannel(const std::string& _module, int channel) const;
 		const std::map<int, std::vector<int>>& getMultiHitData(const std::string& _module) const;
 
-		// Waveform storage: (module, channel) -> vector of samples
-		void setWaveform(const std::string& _module, int channel, const std::vector<int>& samples);
-		bool hasWaveform(const std::string& _module, int channel) const;
-		const std::vector<int>& getWaveform(const std::string& _module, int channel) const;
-		const std::map<int, std::vector<int>>& getWaveformData(const std::string& _module) const;
-		bool hasWaveformModule(const std::string& _module) const;
-		void setValueDouble(const std::string& _mdoule, int channel, double value);
-		bool hasModuleDouble(const std::string& _module) const;
-		double getValueDouble(const std::string& _module, int channel, double defaultValue = -1e6) const;
-		const std::map<int, double>& getModuleDataDouble(const std::string& _module) const;
+		// Waveform storage (V2740 supported)
+		void addDigiHit(const std::string& _module, const DigiHit& hit);
+		bool hasDigiHits(const std::string& _module) const;
+		const std::vector<DigiHit>& getDigiHits(const std::string& _module) const;
 
 	private:
 		int m_runNumber;
 		int m_eventIndex;
 		std::map<std::string, std::map<int, int>> m_data; // ADCV792 style
 		std::map<std::string, std::map<int, std::vector<int>>> m_multiHit; //TDC1190 style
-		std::map<std::string, std::map<int, double>> m_dataDouble; // V2740 timestamp
-		std::map<std::string, std::map<int, std::vector<int>>> m_waveforms; //V2740 digitizer style
+		std::map<std::string, std::vector<DigiHit>> m_digiHits;
 
 };
 
