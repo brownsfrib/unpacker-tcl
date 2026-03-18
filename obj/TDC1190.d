@@ -1,0 +1,136 @@
+obj/TDC1190.o: modules/src/TDC1190.cpp modules/src/../include/TDC1190.h \
+ include/Module.h include/EventData.h /usr/include/tcl8.6/tcl.h \
+ /usr/include/tcl8.6/tclDecls.h /usr/include/tcl8.6/tclPlatDecls.h \
+ /usr/opt/root/6.26.04/include/TSystem.h \
+ /usr/opt/root/6.26.04/include/TNamed.h \
+ /usr/opt/root/6.26.04/include/TObject.h \
+ /usr/opt/root/6.26.04/include/Rtypes.h \
+ /usr/opt/root/6.26.04/include/RtypesCore.h \
+ /usr/opt/root/6.26.04/include/ROOT/RConfig.hxx \
+ /usr/opt/root/6.26.04/include/ROOT/../RVersion.h \
+ /usr/opt/root/6.26.04/include/RConfigure.h \
+ /usr/opt/root/6.26.04/include/DllImport.h \
+ /usr/opt/root/6.26.04/include/strtok.h \
+ /usr/opt/root/6.26.04/include/strlcpy.h \
+ /usr/opt/root/6.26.04/include/snprintf.h \
+ /usr/opt/root/6.26.04/include/TGenericClassInfo.h \
+ /usr/opt/root/6.26.04/include/TSchemaHelper.h \
+ /usr/opt/root/6.26.04/include/TIsAProxy.h \
+ /usr/opt/root/6.26.04/include/TVirtualIsAProxy.h \
+ /usr/opt/root/6.26.04/include/TStorage.h \
+ /usr/opt/root/6.26.04/include/TVersionCheck.h \
+ /usr/opt/root/6.26.04/include/RVersion.h \
+ /usr/opt/root/6.26.04/include/TString.h \
+ /usr/opt/root/6.26.04/include/TMathBase.h \
+ /usr/opt/root/6.26.04/include/ROOT/RStringView.hxx \
+ /usr/opt/root/6.26.04/include/ROOT/TypeTraits.hxx \
+ /usr/opt/root/6.26.04/include/TInetAddress.h \
+ /usr/opt/root/6.26.04/include/TTimer.h \
+ /usr/opt/root/6.26.04/include/TSysEvtHandler.h \
+ /usr/opt/root/6.26.04/include/TQObject.h \
+ /usr/opt/root/6.26.04/include/TList.h \
+ /usr/opt/root/6.26.04/include/TSeqCollection.h \
+ /usr/opt/root/6.26.04/include/TCollection.h \
+ /usr/opt/root/6.26.04/include/TIterator.h \
+ /usr/opt/root/6.26.04/include/TVirtualRWMutex.h \
+ /usr/opt/root/6.26.04/include/TVirtualMutex.h \
+ /usr/opt/root/6.26.04/include/ROOT/RRangeCast.hxx \
+ /usr/opt/root/6.26.04/include/ROOT/RSpan.hxx \
+ /usr/opt/root/6.26.04/include/ROOT/span.hxx \
+ /usr/opt/root/6.26.04/include/TVirtualQConnection.h \
+ /usr/opt/root/6.26.04/include/TInterpreter.h \
+ /usr/opt/root/6.26.04/include/TDataType.h \
+ /usr/opt/root/6.26.04/include/TDictionary.h \
+ /usr/opt/root/6.26.04/include/ESTLType.h \
+ /usr/opt/root/6.26.04/include/TInterpreterValue.h \
+ /usr/opt/root/6.26.04/include/TTime.h \
+ /usr/opt/root/6.26.04/include/TH1.h \
+ /usr/opt/root/6.26.04/include/TAxis.h \
+ /usr/opt/root/6.26.04/include/TAttAxis.h \
+ /usr/opt/root/6.26.04/include/TArrayD.h \
+ /usr/opt/root/6.26.04/include/TArray.h \
+ /usr/opt/root/6.26.04/include/TAttLine.h \
+ /usr/opt/root/6.26.04/include/TAttFill.h \
+ /usr/opt/root/6.26.04/include/TAttMarker.h \
+ /usr/opt/root/6.26.04/include/TArrayC.h \
+ /usr/opt/root/6.26.04/include/TArrayS.h \
+ /usr/opt/root/6.26.04/include/TArrayI.h \
+ /usr/opt/root/6.26.04/include/TArrayF.h \
+ /usr/opt/root/6.26.04/include/Foption.h \
+ /usr/opt/root/6.26.04/include/ROOT/EExecutionPolicy.hxx \
+ /usr/opt/root/6.26.04/include/TVectorFfwd.h \
+ /usr/opt/root/6.26.04/include/TVectorDfwd.h \
+ /usr/opt/root/6.26.04/include/TFitResultPtr.h \
+ /usr/opt/root/6.26.04/include/TH2.h /usr/opt/root/6.26.04/include/TH1.h \
+ /usr/opt/root/6.26.04/include/TMatrixFBasefwd.h \
+ /usr/opt/root/6.26.04/include/TMatrixDBasefwd.h
+modules/src/../include/TDC1190.h:
+include/Module.h:
+include/EventData.h:
+/usr/include/tcl8.6/tcl.h:
+/usr/include/tcl8.6/tclDecls.h:
+/usr/include/tcl8.6/tclPlatDecls.h:
+/usr/opt/root/6.26.04/include/TSystem.h:
+/usr/opt/root/6.26.04/include/TNamed.h:
+/usr/opt/root/6.26.04/include/TObject.h:
+/usr/opt/root/6.26.04/include/Rtypes.h:
+/usr/opt/root/6.26.04/include/RtypesCore.h:
+/usr/opt/root/6.26.04/include/ROOT/RConfig.hxx:
+/usr/opt/root/6.26.04/include/ROOT/../RVersion.h:
+/usr/opt/root/6.26.04/include/RConfigure.h:
+/usr/opt/root/6.26.04/include/DllImport.h:
+/usr/opt/root/6.26.04/include/strtok.h:
+/usr/opt/root/6.26.04/include/strlcpy.h:
+/usr/opt/root/6.26.04/include/snprintf.h:
+/usr/opt/root/6.26.04/include/TGenericClassInfo.h:
+/usr/opt/root/6.26.04/include/TSchemaHelper.h:
+/usr/opt/root/6.26.04/include/TIsAProxy.h:
+/usr/opt/root/6.26.04/include/TVirtualIsAProxy.h:
+/usr/opt/root/6.26.04/include/TStorage.h:
+/usr/opt/root/6.26.04/include/TVersionCheck.h:
+/usr/opt/root/6.26.04/include/RVersion.h:
+/usr/opt/root/6.26.04/include/TString.h:
+/usr/opt/root/6.26.04/include/TMathBase.h:
+/usr/opt/root/6.26.04/include/ROOT/RStringView.hxx:
+/usr/opt/root/6.26.04/include/ROOT/TypeTraits.hxx:
+/usr/opt/root/6.26.04/include/TInetAddress.h:
+/usr/opt/root/6.26.04/include/TTimer.h:
+/usr/opt/root/6.26.04/include/TSysEvtHandler.h:
+/usr/opt/root/6.26.04/include/TQObject.h:
+/usr/opt/root/6.26.04/include/TList.h:
+/usr/opt/root/6.26.04/include/TSeqCollection.h:
+/usr/opt/root/6.26.04/include/TCollection.h:
+/usr/opt/root/6.26.04/include/TIterator.h:
+/usr/opt/root/6.26.04/include/TVirtualRWMutex.h:
+/usr/opt/root/6.26.04/include/TVirtualMutex.h:
+/usr/opt/root/6.26.04/include/ROOT/RRangeCast.hxx:
+/usr/opt/root/6.26.04/include/ROOT/RSpan.hxx:
+/usr/opt/root/6.26.04/include/ROOT/span.hxx:
+/usr/opt/root/6.26.04/include/TVirtualQConnection.h:
+/usr/opt/root/6.26.04/include/TInterpreter.h:
+/usr/opt/root/6.26.04/include/TDataType.h:
+/usr/opt/root/6.26.04/include/TDictionary.h:
+/usr/opt/root/6.26.04/include/ESTLType.h:
+/usr/opt/root/6.26.04/include/TInterpreterValue.h:
+/usr/opt/root/6.26.04/include/TTime.h:
+/usr/opt/root/6.26.04/include/TH1.h:
+/usr/opt/root/6.26.04/include/TAxis.h:
+/usr/opt/root/6.26.04/include/TAttAxis.h:
+/usr/opt/root/6.26.04/include/TArrayD.h:
+/usr/opt/root/6.26.04/include/TArray.h:
+/usr/opt/root/6.26.04/include/TAttLine.h:
+/usr/opt/root/6.26.04/include/TAttFill.h:
+/usr/opt/root/6.26.04/include/TAttMarker.h:
+/usr/opt/root/6.26.04/include/TArrayC.h:
+/usr/opt/root/6.26.04/include/TArrayS.h:
+/usr/opt/root/6.26.04/include/TArrayI.h:
+/usr/opt/root/6.26.04/include/TArrayF.h:
+/usr/opt/root/6.26.04/include/Foption.h:
+/usr/opt/root/6.26.04/include/ROOT/EExecutionPolicy.hxx:
+/usr/opt/root/6.26.04/include/TVectorFfwd.h:
+/usr/opt/root/6.26.04/include/TVectorDfwd.h:
+/usr/opt/root/6.26.04/include/TFitResultPtr.h:
+/usr/opt/root/6.26.04/include/TH2.h:
+/usr/opt/root/6.26.04/include/TH1.h:
+/usr/opt/root/6.26.04/include/TMatrixFBasefwd.h:
+/usr/opt/root/6.26.04/include/TMatrixDBasefwd.h:

@@ -10,6 +10,7 @@ void EventData::clear(){
 	m_runNumber = -1;
 	m_eventIndex = -1;
 	m_data.clear();
+	m_dataDouble.clear();
 	m_waveforms.clear();
 }
 
@@ -134,4 +135,35 @@ const std::map<int, std::vector<int>>& EventData::getWaveformData(const std::str
 	std::map<std::string, std::map<int, std::vector<int>>>::const_iterator modIt = m_waveforms.find(_module);
 	if (modIt == m_waveforms.end()) return empty;
 	return modIt->second;
+}
+
+
+// new additions for timestamp extraction
+void EventData::setValueDouble(const std::string& _module, int channel, double value){
+	m_dataDouble[_module][channel] = value;
+}
+
+bool EventData::hasModuleDouble(const std::string& _module) const{
+	return m_dataDouble.find(_module) != m_dataDouble.end();
+}
+
+double EventData::getValueDouble(const std::string& _module, int channel, double defaultValue) const{
+	std::map<std::string, std::map<int, double>>::const_iterator modIt = m_dataDouble.find(_module);
+	if (modIt == m_dataDouble.end()){
+		return defaultValue;
+	}
+	std::map<int, double>::const_iterator chIt = modIt->second.find(channel);
+	if (chIt == modIt->second.end()){
+		return defaultValue;
+	}
+	return chIt->second;
+}
+
+const std::map<int, double>& EventData::getModuleDataDouble(const std::string& _module) const{
+	static const std::map<int, double> empty;
+	std::map<std::string, std::map<int, double>>::const_iterator it = m_dataDouble.find(_module);
+	if (it == m_dataDouble.end()){
+		return empty;
+	}
+	return it->second;
 }

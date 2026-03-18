@@ -557,6 +557,17 @@ int TreeAction::processEvent(const EventData& event){
 		}
 		
 		if (!event.hasModule(lookupKey)){
+			if (!event.hasModuleDouble(lookupKey)){
+				continue;
+			}
+			const std::map<int, double>& dData = event.getModuleDataDouble(lookupKey);
+			for (std::map<int, double>::const_iterator it = dData.begin(); it != dData.end(); it++){
+				int channel = it->first;
+				if ((channel < 0) || (channel >= spec.channels)){
+					continue;
+				}
+				buf[channel] = it->second;
+			}
 			continue;
 		}
 		

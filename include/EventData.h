@@ -45,12 +45,17 @@ class EventData{
 		const std::vector<int>& getWaveform(const std::string& _module, int channel) const;
 		const std::map<int, std::vector<int>>& getWaveformData(const std::string& _module) const;
 		bool hasWaveformModule(const std::string& _module) const;
+		void setValueDouble(const std::string& _mdoule, int channel, double value);
+		bool hasModuleDouble(const std::string& _module) const;
+		double getValueDouble(const std::string& _module, int channel, double defaultValue = -1e6) const;
+		const std::map<int, double>& getModuleDataDouble(const std::string& _module) const;
 
 	private:
 		int m_runNumber;
 		int m_eventIndex;
 		std::map<std::string, std::map<int, int>> m_data; // ADCV792 style
 		std::map<std::string, std::map<int, std::vector<int>>> m_multiHit; //TDC1190 style
+		std::map<std::string, std::map<int, double>> m_dataDouble; // V2740 timestamp
 		std::map<std::string, std::map<int, std::vector<int>>> m_waveforms; //V2740 digitizer style
 
 };

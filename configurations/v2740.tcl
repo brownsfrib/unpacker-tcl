@@ -20,7 +20,7 @@ digi config \
 
 digi wavebranch v2740 -name adc -nchannels 4 -nsamples 64 -default -1e2
 digi branch v2740_energy -name energy -channels 4 -default -1e2 
-digi branch v2740_timestamp -name timestamp -channels 4 -default -1
+digi branch v2740_timestamp -name timestamp -channels 4 -default -1e2
 
 digi add {4}
 

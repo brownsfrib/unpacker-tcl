@@ -226,7 +226,6 @@ bool TDC1190::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 	
 	point = parseEvent(point, end);
 	
-	// TDC is last in stack — consume the trailing sentinels
 	unsigned short e0 = *point++;
 	unsigned short e1 = *point++;
 	if ((e0 != 0xffff) || (e1 != 0xffff)){
@@ -258,7 +257,7 @@ bool TDC1190::decode(unsigned short*& point, unsigned short* end,
 	for (int j = 0; j < getNdata(); j++){
 		tdcStuff hit = getHit(j);
 		//event.setValue(moduleName, hit.channel, hit.time);
-		event.addHit(moduleName, hit.channel, hit.time);
+		event.addHit(moduleName, hit.channel, hit.time); // multi event recording!!!
 	}
 	
 	return true;

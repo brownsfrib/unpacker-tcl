@@ -36,7 +36,7 @@
 //  [+32.. +33]   | word[4]     | raw ts lo         (skip)
 //  [+34.. +35]   | word[5]     | raw ts hi         (skip)
 //  [+36.. +37]   | word[6]     | fine ts / flags   (skip)
-//  [+38.. +39]   | word[7]     | low16 = DPP-PHA energy  ← confirmed from hex
+//  [+38.. +39]   | word[7]     | low16 = DPP-PHA energy
 //  [+40.. +41]   | word[8]     | reserved          (skip)
 //  [+42.. +43]   | word[9]     | reserved          (skip)
 //  [+44..]       | word[10..10+nSamples-1] | waveform samples (low16)
@@ -63,11 +63,15 @@ bool V2740::decode(
 		if (!readFragment(point, end, fragChannel, fragTimestamp, fragEnergy, fragSamples)){
 			break;
 		}
+
+		if (event.hasWaveform(moduleName, (int)fragChannel)){
+			continue;
+		}
 		
 		std::vector<int> samplesInt(fragSamples.begin(), fragSamples.end());
 		event.setWaveform(moduleName, (int)fragChannel, samplesInt);
 		event.setValue(moduleName + "_energy",    (int)fragChannel, (double)fragEnergy);
-		event.setValue(moduleName + "_timestamp", (int)fragChannel, (double)fragTimestamp);
+		event.setValueDouble(moduleName + "_timestamp", (int)fragChannel, (double)fragTimestamp);
 		anyDecoded = true;
 	}
 	

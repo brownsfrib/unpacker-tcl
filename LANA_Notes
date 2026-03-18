@@ -1,0 +1,40 @@
+In comparison to the 2018 LANA experiment, our minimum timestamp is 8 ns rather than 2 ns (our digitzer runs at 125 MHz, not 500 MHz)
+Drawbacks:
+	- Our rising edge is "less well defined" since we're only capturing a few points.	
+	- This assumes that the rise time of the pulse is on the order of mod(risetime, 8) ~ 1-2
+
+Advantages:
+	- Since we have a 16 bit deep digitizer, our voltages are WAY more accurate than the Korean digitizer.
+	- We already know that we're going to have to interpolate, so these accurate voltages allow us to add more data
+		between each 8 ns timestamp that is more accurate than what we could do in the Korean digitizer case
+
+	- Provided that we capture at least a FEW points in the risetime, this digitizer should perform better. Here's why:
+		- Upsampling is constrained by tight voltage measurements
+		- The main difference between n and gamma reactions in the scintillator is encoded in the tail!
+	- We can interpolate between points (just a few points in between) and perform Fanurs algorithms
+	- We can FFT (reference 28 in https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9461745)
+	- We can fit each peak with a functional form akin to neutron and gamma interactions
+
+Process:
+	- Record waveforms (done, at least in bulk)
+		- Need to check what event building stacks look like with other modules in play
+
+
+Idea:
+	- Create two seperate threads in the FPGA for each waveform
+	- Have a master trigger (V(t0))
+	- Create a second trigger trig1 = V(t0) + Voff
+	- Do this for each PMT after gain matching
+	- Best case scenario: Voff is set appropriately so each waveform sampling is half a time bin (4 ns) appart
+		- Recombine waveforms. You have effectively doubled your sampling rate for that event
+	- Worst case scenario: Complete rejection of second triggered waveform. Back to 8 ns resolution
+
+
+Takeaway:
+	- Fanurs VPSD does rely on adequate rise time measurements in order to set gates and perform ratio analysis
+	- We might not have that since we our downsampled x4 compared to Korean digitizer
+
+
+Nyquist:
+	- Half sampling rate
+	- Represents highest frequency component your digitizer can faithfully capture
