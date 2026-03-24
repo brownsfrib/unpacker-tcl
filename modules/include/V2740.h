@@ -43,6 +43,14 @@ class V2740 : public Module {
 			return lo | (hi << 16);
 		}
 
+		/*
+		inline uint16_t read16(unsigned short*& p){
+			uint16_t lo = *p++;
+			uint16_t hi = *p++;
+			return lo | (hi << 8);
+		}
+		*/
+
 		inline void skip16(unsigned short*& p, int n){
 			p += n; 
 		}

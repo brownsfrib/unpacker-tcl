@@ -618,7 +618,7 @@ int TreeAction::processEvent(const EventData& event){
 		
 		std::vector<int>& chBuf       = m_waveChannelBufs[name];
 		std::vector<double>& enBuf    = m_waveEnergyBufs[name];
-		std::vector<double>& tsBuf    = m_waveTimestampBufs[name];
+		std::vector<double>& tsBuf       = m_waveTimestampBufs[name];
 		std::vector<double>& waveBuf  = m_waveWaveBufs[name];
 		
 		for (int h=0; h < nHits; h++){

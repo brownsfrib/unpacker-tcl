@@ -29,7 +29,7 @@
 //  [+20.. +21]   | —           | body hdr srcID   (skip)  <- note: only 4 uint16 for ts
 //  [+22.. +23]   | —           | body hdr barrier (skip)
 //  ---- V2740 payload (uint32 words [0..9] then samples) --
-//  [+24.. +25]   | word[0]     | payloadWords (expect 166)
+//  [+24.. +25]   | word[0]     | payloadWords (expect 166 for nSamples = 64)
 //  [+26.. +27]   | word[1]     | nameTag "adc1"
 //  [+28.. +29]   | word[2]     | high16 = channel number
 //  [+30.. +31]   | word[3]     | ns timestamp      (skip)
@@ -56,8 +56,8 @@ bool V2740::decode(
 	bool anyDecoded = false;
 	
 	while (point + FRAGMENT_UINT16 <= end){
-		uint32_t  fragChannel, fragEnergy;
-		uint64_t  fragTimestamp;
+		uint32_t fragChannel, fragEnergy;
+		uint64_t fragTimestamp;
 		std::vector<uint32_t> fragSamples;
 		
 		if (!readFragment(point, end, fragChannel, fragTimestamp, fragEnergy, fragSamples)){
@@ -65,23 +65,12 @@ bool V2740::decode(
 		}
 
 		DigiHit hit;
-		hit.channel 	= (int)fragChannel;
-		hit.energy	= (int)fragEnergy;
-		hit.timestamp	= (double)fragTimestamp;
+		hit.channel 	= static_cast<int>(fragChannel);
+		hit.energy	= static_cast<int>(fragEnergy);
+		hit.timestamp	= static_cast<double>(fragTimestamp); // still in ns
 		hit.samples.assign(fragSamples.begin(), fragSamples.end());
 		event.addDigiHit(moduleName, hit);
 		anyDecoded = true;
-
-		/*
-		if (event.hasWaveform(moduleName, (int)fragChannel)){
-			continue;
-		}
-		
-		std::vector<int> samplesInt(fragSamples.begin(), fragSamples.end());
-		event.setWaveform(moduleName, (int)fragChannel, samplesInt);
-		event.setValue(moduleName + "_energy",    (int)fragChannel, (double)fragEnergy);
-		event.setValueDouble(moduleName + "_timestamp", (int)fragChannel, (double)fragTimestamp);
-		*/
 	}
 	
 	return anyDecoded;
@@ -100,11 +89,13 @@ bool V2740::readFragment(
 	
 	// --- CEventFragment header [+0..+11] ---
 	// timestamp(4) + srcID(2) + unknown(2) + payloadBytes(2) + barrier(2) = 12 uint16
-	uint32_t tsLo    = read32(point);               // [+0..+1]
-	uint32_t tsHi    = read32(point);               // [+2..+3]
-	outFragTimestamp = ((uint64_t)tsHi << 32) | tsLo;
-	skip16(point, 8);                               // [+4..+11]: srcID, unknown, payloadBytes, barrier
-	
+	//uint32_t tsLo    = read32(point);               // [+0..+1]
+	//uint32_t tsHi    = read32(point);               // [+2..+3]
+	//outFragTimestamp = ((uint64_t)tsHi << 32) | tsLo; //time stamp from the NSCLDAQ glommer
+	//skip16(point, 8);                               // [+4..+11]: srcID, unknown, payloadBytes, barrier
+
+	skip16(point, 12);
+
 	// --- Ring item header [+12..+15] ---
 	skip16(point, 4);                               // ring size, ring type
 	
@@ -124,13 +115,24 @@ bool V2740::readFragment(
 	
 	skip16(point, 2);                               // word[1]: nameTag "adc1" (skip)
 	uint32_t word2 = read32(point);            	// word[2]: high16 = channel number
-	skip16(point, 8);                               // word[3..6]: timestamps/flags (skip)
-	uint32_t energyWord = read32(point);            // word[7]: high16 = DPP-PHA energy
-	skip16(point, 4);                               // word[8..9]: reserved (skip)
-	
 	outChannel = (word2 >> 16) & 0xFFFF;
+	uint32_t rawTimeLo = read32(point);		// word[3]: timestamp (low) (ns)
+	uint32_t rawTimeHi = read32(point);		// word[4]: timestamp (high) (ns)
+	skip16(point, 2); 				// reserved word? always zero
+
+	outFragTimestamp = ((((uint64_t)(rawTimeHi & 0xFFFF) << 32) | rawTimeLo));  // given in ns
+
+	//std::cout << "combined time: " << outFragTimestamp << '\t';
+	//std::cout << "lo bits: " << rawTimeLo << '\t';
+	//std::cout << "hi bits: " << rawTimeHi  << '\n';
+
+	skip16(point, 2); 				// word[6]: fine time resolution (ns)
+	uint32_t energyWord = read32(point);            // word[7]: high16 = DPP-PHA energy
 	outEnergy  = (energyWord >> 16) & 0xFFFF;
-	
+	skip16(point, 4);                               // word[8..9]: reserved (skip)
+	//uint32_t sampleCount = read32(point); // will always be the same as nSamples :)
+	skip16(point, 2);
+
 	// --- Waveform samples word[10..10+nSamples-1] ---
 	outSamples.resize(nSamples);
 	for (int i = 0; i < nSamples; i++){
