@@ -17,8 +17,8 @@ struct TreeInfo{
 };
 
 struct ModuleEntry{
-	std::string classType; // ADCV792, for example
-	std::string name; // cQDC (common QDC for LANA), for example
+	std::string classType; 	// ADCV792, for example
+	std::string name; 	// cQDC (common QDC for LANA), for example
 	Module* _module;
 	std::map<std::string, std::string> params;
 

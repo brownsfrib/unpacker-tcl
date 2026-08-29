@@ -13,12 +13,21 @@
 #include "TH1.h"
 #include "TH2.h"
 
-// For storing waveform data
+// For storing waveform data (V2740 style)
 struct DigiHit{
 	int channel;
 	int energy;
 	double timestamp;
 	std::vector<int> samples;
+};
+
+// For storing data from HINP system (HiRA silicons)
+struct HINPHit{ 
+	unsigned short board;
+	unsigned short chan;
+	unsigned short lowGain;
+	unsigned short highGain;
+	unsigned short time; 
 };
 
 class EventData{
@@ -52,12 +61,19 @@ class EventData{
 		bool hasDigiHits(const std::string& _module) const;
 		const std::vector<DigiHit>& getDigiHits(const std::string& _module) const;
 
+		// HINP storage (HiRA silicons)
+		void addHINPHit(const std::string& mod, const HINPHit& h);
+		bool hasHINPHits(const std::string& _module) const;
+		const std::vector<HINPHit>& getHINPHits(const std::string& _module) const;
+
 	private:
 		int m_runNumber;
 		int m_eventIndex;
-		std::map<std::string, std::map<int, int>> m_data; // ADCV792 style
-		std::map<std::string, std::map<int, std::vector<int>>> m_multiHit; //TDC1190 style
-		std::map<std::string, std::vector<DigiHit>> m_digiHits;
+		std::map<std::string, std::map<int, int>> m_data; 			// ADCV792 style
+		std::map<std::string, std::map<int, std::vector<int>>> m_multiHit; 	//TDC1190 style
+		std::map<std::string, std::vector<DigiHit>> m_digiHits; 		// V2740 style
+		std::map<std::string, std::vector<HINPHit>> m_HINPHits; 		// HINP style
+
 
 };
 

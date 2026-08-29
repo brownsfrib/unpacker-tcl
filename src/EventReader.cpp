@@ -107,7 +107,7 @@ bool EventReader::nextEvent(EventBlock& block){
 	(void)type2;
 
 	if (nbytes < 8){
-		std::cout << "EventReader: bad ring item size " << nbytes << " at " << headerPos << '\n';
+		//std::cout << "EventReader: bad ring item size " << nbytes << " at " << headerPos << '\n';
 		return false;
 	}
 
@@ -130,7 +130,7 @@ bool EventReader::nextEvent(EventBlock& block){
 	block.item.type 	= itemType;
 
 	if (!parseBodyHeader(block)){
-		std::cout << "EventReader: bad body header for type " << itemType << '\n';
+		//std::cout << "EventReader: bad body header for type " << itemType << '\n';
 		return false;
 	}
 	

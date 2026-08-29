@@ -42,14 +42,25 @@ class TreeAction : public IOCommand{
         struct BranchSpec{
             std::string moduleName;
             std::string branchName;
+	    bool hitlist;
             int channels;
 	    int depth;
             double defaultValue;
 
             int sourceChannel;
 
-            BranchSpec() : channels(32), defaultValue(-1.0), sourceChannel(-1) {}
+            BranchSpec() : hitlist(false), channels(32), defaultValue(-1.0), sourceChannel(-1) {}
         };
+	
+	struct HINPBuffer{ 
+		int mult;
+		std::vector<int> board;
+		std::vector<int> chan; 
+		std::vector<double> lowGain; 
+		std::vector<double> highGain;
+		std::vector<double> time;
+		HINPBuffer() : mult(0) {}
+	};
 
         // Waveform branch: writes moduleName data as branchName[nChannels][nSamples]
         struct WaveBranchSpec{
@@ -103,6 +114,8 @@ class TreeAction : public IOCommand{
         std::map<std::string, std::vector<double> > m_buffers; // buffer to store data in
 	std::map<std::string, int> m_hitCounters; // for writing out/resetting buffers - not recording a ton of zeros
 
+	// HINP stuff
+	std::map<std::string, HINPBuffer> m_HINPBuffers;
 
 	// Waveform stuff
 	std::vector<WaveBranchSpec> m_waveBranches;

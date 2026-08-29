@@ -32,7 +32,8 @@ SOURCES := \
     modules/src/ADCV792.cpp \
     modules/src/ADCV862.cpp \
     modules/src/TDC1190.cpp \
-    modules/src/V2740.cpp
+    modules/src/V2740.cpp \
+    modules/src/HINP.cpp
 
 OBJECTS := $(patsubst modules/src/%.cpp, $(OBJDIR)/%.o, \
            $(patsubst src/%.cpp,         $(OBJDIR)/%.o, \

@@ -12,6 +12,7 @@ void EventData::clear(){
 	m_data.clear();
 	m_multiHit.clear();
 	m_digiHits.clear();
+	m_HINPHits.clear();
 }
 
 void EventData::setRunNumber(int run){
@@ -123,3 +124,24 @@ const std::vector<DigiHit>& EventData::getDigiHits(const std::string& _module) c
 	}
 	return it->second;
 }
+
+
+// HINP saving stuff
+
+void EventData::addHINPHit(const std::string& _module, const HINPHit& hit){
+	 m_HINPHits[_module].push_back(hit);
+}
+
+bool EventData::hasHINPHits(const std::string& _module) const{
+	return m_HINPHits.find(_module) != m_HINPHits.end();
+}
+
+const std::vector<HINPHit>& EventData::getHINPHits(const std::string& _module) const{
+	static const std::vector<HINPHit> empty;
+	std::map<std::string, std::vector<HINPHit>>::const_iterator it = m_HINPHits.find(_module);
+	if (it == m_HINPHits.end()){
+		return empty;
+	}
+	return it->second;
+}
+

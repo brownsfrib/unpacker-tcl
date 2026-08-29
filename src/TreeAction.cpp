@@ -184,6 +184,18 @@ int TreeAction::handleModule(Tcl_Interp* interp, int objc, Tcl_Obj* const objv[]
 				return TCL_ERROR;
 			}
 		}
+		else if (opt == "-type"){
+			std::string type = Tcl_GetString(objv[i+1]);
+			if (type == "hitlist"){
+				spec.hitlist = true;
+			}
+			else if (type == "channel"){
+				spec.hitlist = false;
+			}
+			else{
+				return setError(interp, "branch: -type must be channel or hitlist");
+			}
+		}
 		else{
 			return setError(interp, "branch: unknown option");
 		}
@@ -296,6 +308,7 @@ int TreeAction::handleClear(){
 	m_spec.runs.clear();
 	m_spec.branches.clear();
 	m_buffers.clear();
+	m_HINPBuffers.clear();
 	m_waveBranches.clear();
 	m_waveCounters.clear();
 	m_waveChannelBufs.clear();
@@ -375,10 +388,15 @@ std::string TreeAction::resolveDescription(int runNumber) const{
 void TreeAction::resetBuffers(){
 	for (size_t i=0; i < m_spec.branches.size(); i++){
 		const BranchSpec& spec = m_spec.branches[i];
-		std::vector<double>& buf = m_buffers[spec.branchName];
-		std::fill(buf.begin(), buf.end(), spec.defaultValue);
-		if (spec.depth > 1){
-			m_hitCounters[spec.branchName] = 0;
+		if (!spec.hitlist){
+			std::vector<double>& buf = m_buffers[spec.branchName];
+			std::fill(buf.begin(), buf.end(), spec.defaultValue);
+			if (spec.depth > 1){
+				m_hitCounters[spec.branchName] = 0;
+			}
+		}
+		else{
+			m_HINPBuffers[spec.branchName].mult = 0;
 		}
 	}
 
@@ -400,28 +418,50 @@ void TreeAction::buildBranches(){
 	}
 	
 	m_buffers.clear();
+	m_HINPBuffers.clear();
 	
 	for (size_t i=0; i < m_spec.branches.size(); i++){
 		const BranchSpec& spec = m_spec.branches[i];
-		std::vector<double>& buf = m_buffers[spec.branchName];
-		buf.assign(spec.channels, spec.defaultValue);
-		
-		std::ostringstream leaf;
-		if (spec.depth > 1){
-			std::string counterName = "n" + spec.branchName + "Hits";
-			int& counter = m_hitCounters[spec.branchName];
-			counter = 0;
-			m_tree->Branch(counterName.c_str(), &counter, (counterName + "/I").c_str());
+		if (!spec.hitlist){
+			std::vector<double>& buf = m_buffers[spec.branchName];
+			buf.assign(spec.channels, spec.defaultValue);
+			
+			std::ostringstream leaf;
+			if (spec.depth > 1){
+				std::string counterName = "n" + spec.branchName + "Hits";
+				int& counter = m_hitCounters[spec.branchName];
+				counter = 0;
+				m_tree->Branch(counterName.c_str(), &counter, (counterName + "/I").c_str());
 
-			buf.assign(spec.channels*spec.depth, spec.defaultValue);
-			leaf << spec.branchName << "[" << counterName << "][" << spec.channels << "]/D";
+				buf.assign(spec.channels*spec.depth, spec.defaultValue);
+				leaf << spec.branchName << "[" << counterName << "][" << spec.channels << "]/D";
+			}
+			else{
+				buf.assign(spec.channels, spec.defaultValue);
+				leaf << spec.branchName << "[" << spec.channels << "]/D";
+			}
+			
+			m_tree->Branch(spec.branchName.c_str(), &buf[0], leaf.str().c_str());
 		}
 		else{
-			buf.assign(spec.channels, spec.defaultValue);
-			leaf << spec.branchName << "[" << spec.channels << "]/D";
+			int cap = (spec.channels > 0) ? spec.channels : 1;
+			HINPBuffer& buf = m_HINPBuffers[spec.branchName];
+			buf.mult = 0;	
+			buf.board.assign(cap, 0);
+			buf.chan.assign(cap, 0);
+			buf.lowGain.assign(cap, 0.0);
+			buf.highGain.assign(cap, 0.0);
+			buf.time.assign(cap, 0.0);
+
+			const std::string& bName = spec.branchName;
+			const std::string& multName = bName + "_mult";
+			m_tree->Branch(multName.c_str(), 		&buf.mult, 	(multName + "/I").c_str());
+			m_tree->Branch((bName+"_board").c_str(), 	&buf.board[0], 	(bName+"_board["+multName+"]/I").c_str());
+			m_tree->Branch((bName+"_chan").c_str(), 	&buf.chan[0], 	(bName+"_chan["+multName+"]/I").c_str());
+			m_tree->Branch((bName+"_low").c_str(), 		&buf.lowGain[0], 	(bName+"_low["+multName+"]/D").c_str());
+			m_tree->Branch((bName+"_high").c_str(), 	&buf.highGain[0], 	(bName+"_high["+multName+"]/D").c_str());
+			m_tree->Branch((bName+"_time").c_str(), 	&buf.time[0], 	(bName+"_time["+multName+"]/D").c_str());
 		}
-		
-		m_tree->Branch(spec.branchName.c_str(), &buf[0], leaf.str().c_str());
 	}
 
 
@@ -536,6 +576,30 @@ int TreeAction::processEvent(const EventData& event){
 	
 	for (size_t i=0; i < m_spec.branches.size(); i++){
 		const BranchSpec& spec = m_spec.branches[i];
+
+		if (spec.hitlist){
+			if (!event.hasHINPHits(spec.moduleName)){
+				continue;
+			}
+			const std::vector<HINPHit>& hits = event.getHINPHits(spec.moduleName);
+			HINPBuffer& buf = m_HINPBuffers[spec.branchName];
+			int cap = (int)buf.board.size();
+			int n	= (int)hits.size();
+			if (n > cap){
+				std::cout << "TreeAction: " << spec.branchName << " hits " << n
+					<< " exceed capacity " << cap << ", truncating\n";
+				n = cap;
+        		}
+			for (int k=0; k < n; k++){
+				buf.board[k] 	= hits[k].board;
+				buf.chan[k] 	= hits[k].chan;
+				buf.lowGain[k] 	= static_cast<double>(hits[k].lowGain);
+				buf.highGain[k]	= static_cast<double>(hits[k].highGain);
+				buf.time[k] 	= static_cast<double>(hits[k].time);
+			}
+			buf.mult = n;
+			continue;
+		}
 
 		std::string lookupKey = spec.moduleName;
 		if (spec.sourceChannel >= 0){

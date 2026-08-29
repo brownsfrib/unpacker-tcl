@@ -16,7 +16,7 @@ class V2740 : public Module {
 	public:
 		V2740(int nSamples_=64, int nsPerSample_=8, int depth_=64) : 
 			nSamples(nSamples_), nsPerSample(nsPerSample_), depth(depth_),
-			FRAGMENT_UINT16(24 + (10 + nSamples_ + 9) * 2),
+			FRAGMENT_UINT16(24 + (10 + nSamples_ + 9) * 2), 
 			EXPECTED_PAYLOAD_WORDS((10 + nSamples_ + 9) * 2){}
 
 		virtual ~V2740() {}

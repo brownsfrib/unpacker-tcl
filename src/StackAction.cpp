@@ -1,11 +1,24 @@
 #include "../include/StackAction.h"
+#include "../modules/include/ADCV775.h" 
+#include "../modules/include/ADCV785.h"
 #include "../modules/include/ADCV792.h"
+#include "../modules/include/ADCV862.h"
 #include "../modules/include/TDC1190.h"
 #include "../modules/include/V2740.h"
+#include "../modules/include/HINP.h"
 
 static Module* makeModule(const ModuleEntry& entry){
+    if (entry.classType == "ADCV775"){
+        return new ADCV775;
+    }
+    if (entry.classType == "ADCV785"){
+        return new ADCV785;
+    }
     if (entry.classType == "ADCV792"){
         return new ADCV792;
+    }
+    if (entry.classType == "ADCV862"){
+        return new ADCV862;
     }
 
     if (entry.classType == "TDC1190"){
@@ -52,6 +65,10 @@ static Module* makeModule(const ModuleEntry& entry){
 		    depth = std::atoi(it->second.c_str());
 	    }
 	    return new V2740(nSamples, nsPerSample, depth);
+    }
+
+    if (entry.classType == "HINP"){
+	    return new HINP;
     }
 
     return 0;

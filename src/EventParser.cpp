@@ -1,6 +1,7 @@
 #include "../include/EventParser.h"
 
 bool EventParser::parse(const unsigned short* data, int nWords, const UnpackerContext& context, EventData& event){
+	
 	unsigned short* point = const_cast<unsigned short*>(data);
 	unsigned short* end   = point + nWords;
 
@@ -9,7 +10,7 @@ bool EventParser::parse(const unsigned short* data, int nWords, const UnpackerCo
 		return false;
 	}
 
-	// Keep this for now if your payload still needs the event-level skip.
+	// Keep this for now, payload still needs the event-level skip
 	point++;
 
 	for (size_t i = 0; i < context.moduleStack.size(); ++i){
