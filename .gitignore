@@ -1,0 +1,13 @@
+# build products (Makefile)
+obj/
+bin/
+
+# local symlinks to data/output areas
+/ambe.tcl
+/analysis
+/output
+/rawdata
+
+# scratch files
+/notes
+/errors
