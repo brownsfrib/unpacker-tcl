@@ -1,7 +1,8 @@
 #include "../include/HINP.h"
 using namespace std;
 
-HINP::HINP(){
+HINP::HINP(unsigned short mbAddress0){
+	mbAddress = mbAddress0;
 	resetEventState();
 }
 
@@ -21,7 +22,7 @@ bool HINP::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 		return false;              // words + marker
 	}
 	
-	while ((point < end) && (*point != 0x1ff3)){
+	while ((point < end) && (*point != mbAddress)){
 	//	std::cout << "Did not read the proper XLM marker. Was " << std::hex << *point 
 	//		<< " expected 0x1ff3" << dec << '\n';
 		point++;

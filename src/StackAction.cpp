@@ -68,7 +68,16 @@ static Module* makeModule(const ModuleEntry& entry){
     }
 
     if (entry.classType == "HINP"){
-	    return new HINP;
+	    unsigned long mbAddress = 0x1ff3;
+	    std::map<std::string, std::string>::const_iterator it = entry.params.find("mbAddress");
+	    if (it != entry.params.end()){
+		    char* stop = 0;
+		    mbAddress = std::strtoul(it->second.c_str(), &stop, 0); // accepts 0x1ff3 or decimal
+		    if ((stop == it->second.c_str()) || (*stop != '\0') || (mbAddress > 0xffff)){
+			    return 0;
+		    }
+	    }
+	    return new HINP((unsigned short)mbAddress);
     }
 
     return 0;

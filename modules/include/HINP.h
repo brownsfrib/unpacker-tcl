@@ -12,12 +12,13 @@
 #define DEFAULT -10000
 class HINP : public Module{
 	public:
-		HINP();
+		HINP(unsigned short mbAddress0 = 0x1ff3);
 		virtual ~HINP(){}
 	
 		unsigned short NWords;
 		unsigned short NWords2;
 		int NstripsRead;
+		unsigned short mbAddress;   // XLM motherboard marker word (e.g. 0x1ff3, 0x2ff3)
 		
 		//max length of the packet. increase if event rate is high or coincidence is high
 		static const int maxlen = 500;
