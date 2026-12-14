@@ -68,7 +68,8 @@ static Module* makeModule(const ModuleEntry& entry){
     }
 
     if (entry.classType == "HINP"){
-	    unsigned long mbAddress = 0x1ff3;
+	    unsigned long mbAddress        = 0x1ff3;
+	    unsigned long firstChipAddress = 1;     // ASIC address of the first chip board's first ASIC
 	    std::map<std::string, std::string>::const_iterator it = entry.params.find("mbAddress");
 	    if (it != entry.params.end()){
 		    char* stop = 0;
@@ -77,7 +78,15 @@ static Module* makeModule(const ModuleEntry& entry){
 			    return 0;
 		    }
 	    }
-	    return new HINP((unsigned short)mbAddress);
+	    it = entry.params.find("firstChipAddress");
+	    if (it != entry.params.end()){
+		    char* stop = 0;
+		    firstChipAddress = std::strtoul(it->second.c_str(), &stop, 0);
+		    if ((stop == it->second.c_str()) || (*stop != '\0') || (firstChipAddress > 255)){
+			    return 0;
+		    }
+	    }
+	    return new HINP((unsigned short)mbAddress, (unsigned short)firstChipAddress);
     }
 
     return 0;

@@ -54,7 +54,7 @@ class TreeAction : public IOCommand{
 	
 	struct HINPBuffer{ 
 		int mult;
-		std::vector<int> board;
+		std::vector<int> chip;
 		std::vector<int> chan; 
 		std::vector<double> lowGain; 
 		std::vector<double> highGain;

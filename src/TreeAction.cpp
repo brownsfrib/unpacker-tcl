@@ -447,7 +447,7 @@ void TreeAction::buildBranches(){
 			int cap = (spec.channels > 0) ? spec.channels : 1;
 			HINPBuffer& buf = m_HINPBuffers[spec.branchName];
 			buf.mult = 0;	
-			buf.board.assign(cap, 0);
+			buf.chip.assign(cap, 0);
 			buf.chan.assign(cap, 0);
 			buf.lowGain.assign(cap, 0.0);
 			buf.highGain.assign(cap, 0.0);
@@ -456,7 +456,7 @@ void TreeAction::buildBranches(){
 			const std::string& bName = spec.branchName;
 			const std::string& multName = bName + "_mult";
 			m_tree->Branch(multName.c_str(), 		&buf.mult, 	(multName + "/I").c_str());
-			m_tree->Branch((bName+"_board").c_str(), 	&buf.board[0], 	(bName+"_board["+multName+"]/I").c_str());
+			m_tree->Branch((bName+"_chip").c_str(), 	&buf.chip[0], 	(bName+"_chip["+multName+"]/I").c_str());
 			m_tree->Branch((bName+"_chan").c_str(), 	&buf.chan[0], 	(bName+"_chan["+multName+"]/I").c_str());
 			m_tree->Branch((bName+"_low").c_str(), 		&buf.lowGain[0], 	(bName+"_low["+multName+"]/D").c_str());
 			m_tree->Branch((bName+"_high").c_str(), 	&buf.highGain[0], 	(bName+"_high["+multName+"]/D").c_str());
@@ -583,7 +583,7 @@ int TreeAction::processEvent(const EventData& event){
 			}
 			const std::vector<HINPHit>& hits = event.getHINPHits(spec.moduleName);
 			HINPBuffer& buf = m_HINPBuffers[spec.branchName];
-			int cap = (int)buf.board.size();
+			int cap = (int)buf.chip.size();
 			int n	= (int)hits.size();
 			if (n > cap){
 				std::cout << "TreeAction: " << spec.branchName << " hits " << n
@@ -591,7 +591,7 @@ int TreeAction::processEvent(const EventData& event){
 				n = cap;
         		}
 			for (int k=0; k < n; k++){
-				buf.board[k] 	= hits[k].board;
+				buf.chip[k] 	= hits[k].chip;
 				buf.chan[k] 	= hits[k].chan;
 				buf.lowGain[k] 	= static_cast<double>(hits[k].lowGain);
 				buf.highGain[k]	= static_cast<double>(hits[k].highGain);

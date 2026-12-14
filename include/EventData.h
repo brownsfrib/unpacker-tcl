@@ -23,8 +23,8 @@ struct DigiHit{
 
 // For storing data from HINP system (HiRA silicons)
 struct HINPHit{ 
-	unsigned short board;
-	unsigned short chan;
+	unsigned short chip;     // physical chip (chip board) position on the motherboard, 0 = first
+	unsigned short chan;     // strip on that chip board (0-31)
 	unsigned short lowGain;
 	unsigned short highGain;
 	unsigned short time; 

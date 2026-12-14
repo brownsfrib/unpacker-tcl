@@ -1,15 +1,16 @@
 #include "../include/HINP.h"
 using namespace std;
 
-HINP::HINP(unsigned short mbAddress0){
-	mbAddress = mbAddress0;
+HINP::HINP(unsigned short mbAddress0, unsigned short firstChipAddress0){
+	mbAddress        = mbAddress0;
+	firstChipAddress = firstChipAddress0;
 	resetEventState();
 }
 
 void HINP::resetEventState(){
 	NstripsRead = 0;
 	for (int i=0; i < maxlen; i++){
-		board[i]	= DEFAULT;
+		chip[i]		= DEFAULT;
 		chan[i]		= DEFAULT;
 		highGain[i]	= DEFAULT;
 		lowGain[i]	= DEFAULT;
@@ -22,9 +23,18 @@ bool HINP::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 		return false;              // words + marker
 	}
 	
-	while ((point < end) && (*point != mbAddress)){
-	//	std::cout << "Did not read the proper XLM marker. Was " << std::hex << *point 
-	//		<< " expected 0x1ff3" << dec << '\n';
+	// Find this motherboard's XLM block. A bare match on the marker word is not
+	// enough: the event header in front of the HINP data holds a copy of the
+	// timestamp, and any timestamp word can equal 0x1ff3 (374 events in run 3).
+	// A real block header is
+	//   [marker] [NWords lo] [NWords hi = 0] [4*Nstrips lo] [4*Nstrips hi = 0]
+	// with NWords >= 8 (an empty block), so require that shape.
+	while (point < end){
+		if ((*point == mbAddress) && (point + 5 <= end) &&
+		    (point[1] >= 8) && (point[1] < 2048) &&
+		    (point[2] == 0) && (point[4] == 0)){
+			break;
+		}
 		point++;
 	}
 	
@@ -51,18 +61,24 @@ bool HINP::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 	
 	NstripsRead = *point;
 	
-	if (NstripsRead % 4 != 0){ // skip block, keep event 
+	// On every bail-out below, NstripsRead is set to the number of strips
+	// actually stored; otherwise decode() would emit the unfilled DEFAULT slots
+	// as hits (chip = chan = 55536 after the unsigned short wrap).
+	if (NstripsRead % 4 != 0){ // malformed strip count: skip block, keep event 
+		NstripsRead = 0;
 		point = endpos; 
 		return true; 
 	}
 	NstripsRead /= 4;
 	
 	if (NstripsRead > 512){ 
+		NstripsRead = 0;
 		point = endpos; 
 		return true; 
 	}
 	if (NstripsRead > maxlen){
 		std::cout << "please increase maxlen; must be at least " << NstripsRead << '\n';
+		NstripsRead = 0;
 		point = endpos; 
 		return true;
 	}
@@ -76,6 +92,7 @@ bool HINP::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 	
 	for (int stripIdx = 0; stripIdx < NstripsRead; stripIdx++){
 		if ((point + 4) > endpos){ // strips overrun block 
+			NstripsRead = stripIdx;
 			point = endpos; 
 			return true; 
 		}   
@@ -86,29 +103,25 @@ bool HINP::readPhysicsEvent(unsigned short*& point, unsigned short* end){
 		unsigned short highGainVal = *point++;
 		unsigned short lowGainVal  = *point++;
 		unsigned short cfdTime	   = *point++;
-		unsigned short boardNum;
 		
-		if (chipNum % 2 == 0){ 
-			chanNum = 2*chanNum;
-			boardNum = chipNum/2;     
-		}
-		else{
-			chanNum = 2*chanNum+1; 
-			boardNum = chipNum/2 + 1; 
-		}
-		
-		if (chanNum > 31){
-			std::cout << "chanNum too big"  << '\n';
+		// Store the physical chip (chip board) position, not the hardware address.
+		// Each chip board carries two 16-channel HINP ASICs with consecutive
+		// addresses; together they read out the board's 32 strips interleaved:
+		//   1st ASIC (offset even) -> odd strips  1, 3, ..., 31
+		//   2nd ASIC (offset odd)  -> even strips 0, 2, ..., 30
+		// Addresses increase with slot, so addresses firstChipAddress and
+		// firstChipAddress+1 are chip 0, the next two are chip 1, and so on.
+		if ((chipNum < firstChipAddress) || (chanNum > 15)){
+			std::cout << "HINP: bad strip id 0x" << std::hex << id << std::dec << '\n';
+			NstripsRead = stripIdx;
 			point = endpos; 
 			return true; 
 		}
-		//if (boardNum > 8){ // this is specific to each board?
-		//	std::cout << "boardNum too big" << '\n';
-		//	point = endpos; 
-		//	return true; 
-		//}
+		unsigned short offset  = chipNum - firstChipAddress;
+		unsigned short chipPos = offset / 2;
+		chanNum = (offset % 2 == 0) ? (2*chanNum + 1) : (2*chanNum);
 		
-		board[stripIdx] 	= boardNum;
+		chip[stripIdx] 		= chipPos;
 		chan[stripIdx]  	= chanNum;
 		highGain[stripIdx]  	= highGainVal;
 		lowGain[stripIdx]   	= lowGainVal;
@@ -128,7 +141,7 @@ bool HINP::decode(unsigned short*& point, unsigned short* end, EventData& event,
 	}
 	for (int i=0; i < NstripsRead; i++){
 		HINPHit hit;
-		hit.board 	= board[i];
+		hit.chip 	= chip[i];
 		hit.chan 	= chan[i];
 		hit.highGain 	= highGain[i];
 		hit.lowGain	= lowGain[i];
